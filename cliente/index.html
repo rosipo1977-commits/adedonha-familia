@@ -22,12 +22,13 @@
   .subtitulo { color: #a9bcd6; margin: 14px 0 24px; line-height: 1.5; }
   .cartao { background: rgba(23,34,54,.92); border: 1px solid #2a3c5e; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
   label { display: block; font-weight: 600; margin-bottom: 8px; color: #cfe0f5; }
-  input {
+  input, select {
     width: 100%; padding: 14px; font-size: 1.05rem; border-radius: 12px;
     border: 2px solid #2a3c5e; background: #0d1524; color: #e8eef7; outline: none;
   }
-  input:focus { border-color: #5b84c4; }
+  input:focus, select:focus { border-color: #5b84c4; }
   input.erro-campo { border-color: #d9534f; }
+  input:disabled { opacity: .6; }
   #codigo { text-transform: uppercase; letter-spacing: .35em; font-weight: 700; text-align: center; }
   button {
     width: 100%; padding: 15px; font-size: 1.05rem; font-weight: 700; border: 0;
@@ -37,7 +38,12 @@
   .btn-entrar { background: #2e9e5b; color: #fff; }
   .btn-sair { background: transparent; color: #9db8dd; border: 1px solid #2a3c5e; width: auto; padding: 8px 14px; margin: 0; }
   .btn-secundario { background: #22334f; color: #cfe0f5; }
-  button:disabled { opacity: .55; }
+  .btn-stop {
+    background: #c0392b; color: #fff; font-size: 1.6rem; letter-spacing: .15em;
+    padding: 18px; border-radius: 16px; box-shadow: 0 4px 0 #7b241c;
+  }
+  .btn-stop:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #7b241c; }
+  button:disabled { opacity: .45; cursor: default; }
   .separador { text-align: center; color: #7d93b5; margin: 4px 0 16px; }
   .aviso {
     display: none; background: #4a3a14; color: #f2d492; border-radius: 12px;
@@ -58,6 +64,40 @@
   .contagem { color: #a9bcd6; margin-bottom: 4px; }
   .rodape { text-align: right; color: #5f7699; font-size: .85rem; margin-top: 8px; }
   .oculto { display: none; }
+  .config-linha { margin-bottom: 14px; }
+  .config-linha:last-child { margin-bottom: 0; }
+  .resumo-config { color: #a9bcd6; line-height: 1.6; }
+  .aguardando { text-align: center; color: #a9bcd6; line-height: 1.6; padding: 8px 0; }
+  .letra-grande {
+    font-size: 4.5rem; font-weight: 800; text-align: center; line-height: 1;
+    color: #f2d492; background: #7a4a12; border-radius: 20px; padding: 14px 0;
+  }
+  .cronometro { text-align: center; font-size: 2rem; font-weight: 800; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .cronometro.urgente { color: #e74c3c; }
+  .barra-tempo { height: 10px; background: #0d1524; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .barra-tempo > div { height: 100%; background: #2e9e5b; border-radius: 999px; transition: width .25s linear; }
+  .barra-tempo > div.urgente { background: #e74c3c; }
+  .campo-resposta { margin-bottom: 14px; }
+  .campo-resposta:last-child { margin-bottom: 0; }
+  .banner-stop {
+    display: none; background: #c0392b; color: #fff; border-radius: 12px;
+    padding: 14px; margin-bottom: 16px; text-align: center; font-weight: 700;
+    font-size: 1.1rem; line-height: 1.45;
+  }
+  .banner-stop.mostrar { display: block; }
+  .regra-stop { text-align: center; color: #a9bcd6; margin-top: 10px; line-height: 1.5; }
+  .progresso-jogadores { color: #a9bcd6; line-height: 1.7; font-size: .98rem; }
+  .tabela-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.resultado { border-collapse: collapse; width: 100%; font-size: .98rem; }
+  table.resultado th, table.resultado td {
+    border-bottom: 1px solid #2a3c5e; padding: 10px 12px; text-align: left;
+    vertical-align: top; min-width: 110px; word-break: break-word;
+  }
+  table.resultado th { color: #cfe0f5; }
+  table.resultado th:first-child, table.resultado td:first-child {
+    position: sticky; left: 0; background: #172236; color: #9db8dd; font-weight: 700; min-width: 120px;
+  }
+  .vazio { color: #5f7699; }
 </style>
 </head>
 <body>
@@ -82,10 +122,10 @@
       <button class="btn-entrar" id="btn-entrar">Entrar</button>
     </div>
 
-    <p class="rodape">Etapa 1 · salas</p>
+    <p class="rodape">Etapa 2 · rodada</p>
   </section>
 
-  <!-- Sala de espera -->
+  <!-- Sala de espera + configuração da rodada -->
   <section id="tela-sala" class="oculto">
     <div class="topo-sala">
       <div>
@@ -107,10 +147,108 @@
     <div class="cartao">
       <label>Quem já entrou</label>
       <div id="lista-jogadores"></div>
-      <p style="color:#7d93b5; margin-top:14px; line-height:1.5">A rodada do jogo vem na próxima etapa. Por enquanto, confira se todo mundo se enxerga aqui na sala.</p>
     </div>
 
-    <p class="rodape">Etapa 1 · salas</p>
+    <div class="cartao" id="cartao-config">
+      <label>Configuração da rodada</label>
+      <div id="config-anfitriao" class="oculto">
+        <div class="config-linha">
+          <label for="cfg-categorias">Categorias sorteadas</label>
+          <select id="cfg-categorias">
+            <option value="6">6 categorias</option>
+            <option value="8" selected>8 categorias</option>
+            <option value="10">10 categorias</option>
+            <option value="12">12 categorias</option>
+          </select>
+        </div>
+        <div class="config-linha">
+          <label for="cfg-tempo">Tempo da rodada</label>
+          <select id="cfg-tempo">
+            <option value="60">60 segundos</option>
+            <option value="90" selected>90 segundos</option>
+            <option value="120">120 segundos</option>
+          </select>
+        </div>
+        <div class="config-linha">
+          <label for="cfg-stop">Botão STOP</label>
+          <select id="cfg-stop">
+            <option value="metade" selected>Ligado — preencher pelo menos metade</option>
+            <option value="todas">Ligado — preencher todas</option>
+            <option value="desligado">Desligado — só vale o cronômetro</option>
+          </select>
+        </div>
+        <button class="btn-entrar" id="btn-iniciar">Começar a rodada</button>
+      </div>
+      <div id="config-convidado" class="oculto">
+        <p class="resumo-config" id="resumo-config"></p>
+        <p class="aguardando">Aguardando o anfitrião começar a rodada…</p>
+      </div>
+      <div class="aviso" id="aviso-config"></div>
+    </div>
+
+    <p class="rodape">Etapa 2 · rodada</p>
+  </section>
+
+  <!-- Rodada -->
+  <section id="tela-rodada" class="oculto">
+    <div class="topo-sala">
+      <div>
+        <p class="contagem" id="contagem-rodada"></p>
+        <h2 id="titulo-rodada">Rodada</h2>
+      </div>
+      <button class="btn-sair" id="btn-sair-rodada">Sair</button>
+    </div>
+
+    <div class="cartao" style="margin-top:16px">
+      <p class="rotulo-codigo">A letra é</p>
+      <p class="letra-grande" id="letra-grande"></p>
+      <p class="cronometro" id="cronometro">--</p>
+      <div class="barra-tempo"><div id="barra-tempo"></div></div>
+    </div>
+
+    <div class="banner-stop" id="banner-stop"></div>
+
+    <div class="cartao">
+      <div id="campos-respostas"></div>
+    </div>
+
+    <div class="cartao">
+      <label>Como a turma está indo</label>
+      <p class="progresso-jogadores" id="progresso-jogadores"></p>
+    </div>
+
+    <button class="btn-stop" id="btn-stop">STOP!</button>
+    <p class="regra-stop" id="regra-stop"></p>
+    <div class="aviso" id="aviso-rodada"></div>
+
+    <p class="rodape">Etapa 2 · rodada</p>
+  </section>
+
+  <!-- Resultado da rodada (sem pontos ainda — Etapa 3) -->
+  <section id="tela-resultado" class="oculto">
+    <div class="topo-sala">
+      <div>
+        <p class="contagem" id="contagem-resultado"></p>
+        <h2 id="titulo-resultado">Fim da rodada</h2>
+      </div>
+      <button class="btn-sair" id="btn-sair-resultado">Sair</button>
+    </div>
+
+    <p class="subtitulo" id="resumo-resultado" style="margin-top:14px"></p>
+
+    <div class="cartao">
+      <div class="tabela-rolagem" id="tabela-resultado"></div>
+    </div>
+
+    <div class="cartao">
+      <div id="nova-rodada-anfitriao" class="oculto">
+        <button class="btn-entrar" id="btn-nova-rodada" style="margin-top:0">Nova rodada</button>
+      </div>
+      <p class="aguardando oculto" id="nova-rodada-convidado">Aguardando o anfitrião chamar a próxima rodada…</p>
+      <div class="aviso" id="aviso-resultado"></div>
+    </div>
+
+    <p class="rodape">Etapa 2 · rodada</p>
   </section>
 </main>
 
@@ -119,6 +257,26 @@ const $ = id => document.getElementById(id);
 let meuId = null;
 let codigoSala = null;
 let relogioSinal = null;
+let estadoAtual = null;       // última visão da sala vinda do servidor
+let respostasLocais = [];     // o que eu digitei nesta rodada
+let respostasSujas = false;   // digitei algo ainda não confirmado pelo servidor
+let rodadaMontada = null;     // número da rodada cujos campos já estão na tela
+let diferencaRelogio = 0;     // relógio do servidor menos o do celular
+let relogioCronometro = null;
+let temporizadorEnvio = null;
+
+// Guardar sala + jogador para voltar ao reabrir a página (com proteção:
+// em alguns navegadores o armazenamento pode falhar e não pode travar o jogo).
+const CHAVE_SESSAO = 'adedonha-sessao';
+function guardarSessao(nome) {
+  try { localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ codigo: codigoSala, jogadorId: meuId, nome })); } catch {}
+}
+function lerSessao() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO)); } catch { return null; }
+}
+function apagarSessao() {
+  try { localStorage.removeItem(CHAVE_SESSAO); } catch {}
+}
 
 function mostrarAviso(id, texto) {
   const el = $(id);
@@ -126,6 +284,9 @@ function mostrarAviso(id, texto) {
   el.classList.add('mostrar');
 }
 function esconderAviso(id) { $(id).classList.remove('mostrar'); }
+function escapar(texto) {
+  return String(texto).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+}
 
 function nomeDigitado() {
   const campo = $('nome');
@@ -152,33 +313,235 @@ async function chamarApi(caminho, corpo) {
   return dados;
 }
 
-function desenharSala(sala) {
-  codigoSala = sala.codigo;
-  $('codigo-grande').textContent = sala.codigo.split('').join(' ');
-  $('contagem').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
-  $('lista-jogadores').innerHTML = sala.jogadores.map(j => `
+function souAnfitriao(sala) {
+  const eu = sala.jogadores.find(j => j.id === meuId);
+  return !!(eu && eu.anfitriao);
+}
+
+function textoConfig(config) {
+  const stop = !config.stopLigado
+    ? 'STOP desligado (só o cronômetro encerra)'
+    : config.stopMinimo === 'todas'
+      ? 'STOP ligado, só com todas as categorias preenchidas'
+      : 'STOP ligado, com pelo menos metade das categorias preenchidas';
+  return `${config.qtdCategorias} categorias · ${config.tempoSegundos} segundos · ${stop}.`;
+}
+
+function desenharJogadores(sala, elemento) {
+  $(elemento).innerHTML = sala.jogadores.map(j => `
     <div class="jogador">
-      <span>${j.nome.replace(/[<>&"]/g, '')} ${j.id === meuId ? '<span class="voce">(você)</span>' : ''}</span>
+      <span>${escapar(j.nome)} ${j.id === meuId ? '<span class="voce">(você)</span>' : ''}</span>
       ${j.anfitriao ? '<span class="selo">anfitrião</span>' : ''}
     </div>`).join('');
-  $('tela-inicial').classList.add('oculto');
-  $('tela-sala').classList.remove('oculto');
+}
+
+function mostrarTela(id) {
+  for (const tela of ['tela-inicial', 'tela-sala', 'tela-rodada', 'tela-resultado'])
+    $(tela).classList.toggle('oculto', tela !== id);
+}
+
+function desenharSala(sala) {
+  estadoAtual = sala;
+  codigoSala = sala.codigo;
+  if (sala.rodada) diferencaRelogio = sala.rodada.agoraServidor - Date.now();
+
+  if (sala.fase === 'espera') {
+    rodadaMontada = null;
+    $('codigo-grande').textContent = sala.codigo.split('').join(' ');
+    $('contagem').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
+    desenharJogadores(sala, 'lista-jogadores');
+    const anfitriao = souAnfitriao(sala);
+    $('config-anfitriao').classList.toggle('oculto', !anfitriao);
+    $('config-convidado').classList.toggle('oculto', anfitriao);
+    if (anfitriao) {
+      // Não sobrescreve o que o anfitrião está escolhendo neste instante.
+      if (document.activeElement !== $('cfg-categorias')) $('cfg-categorias').value = String(sala.config.qtdCategorias);
+      if (document.activeElement !== $('cfg-tempo')) $('cfg-tempo').value = String(sala.config.tempoSegundos);
+      if (document.activeElement !== $('cfg-stop'))
+        $('cfg-stop').value = !sala.config.stopLigado ? 'desligado' : sala.config.stopMinimo;
+    } else {
+      $('resumo-config').textContent = textoConfig(sala.config);
+    }
+    mostrarTela('tela-sala');
+  } else if (sala.fase === 'rodada' || sala.fase === 'encerrando') {
+    desenharRodada(sala);
+    mostrarTela('tela-rodada');
+  } else if (sala.fase === 'resultado') {
+    desenharResultado(sala);
+    mostrarTela('tela-resultado');
+  }
+}
+
+function montarCampos(sala) {
+  const r = sala.rodada;
+  rodadaMontada = r.numero;
+  respostasLocais = r.minhasRespostas ? [...r.minhasRespostas] : r.categorias.map(() => '');
+  respostasSujas = false;
+  $('campos-respostas').innerHTML = r.categorias.map((categoria, i) => `
+    <div class="campo-resposta">
+      <label for="resposta-${i}">${escapar(categoria)} com ${escapar(r.letra)}</label>
+      <input id="resposta-${i}" type="text" maxlength="60" autocomplete="off"
+             autocapitalize="words" placeholder="${escapar(r.letra)}…" value="${escapar(respostasLocais[i] || '')}">
+    </div>`).join('');
+  r.categorias.forEach((_, i) => {
+    $('resposta-' + i).addEventListener('input', evento => {
+      respostasLocais[i] = evento.target.value;
+      respostasSujas = true;
+      atualizarBotaoStop();
+      agendarEnvioRespostas();
+    });
+  });
+}
+
+function desenharRodada(sala) {
+  const r = sala.rodada;
+  $('contagem-rodada').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
+  $('titulo-rodada').textContent = `Rodada ${r.numero}`;
+  $('letra-grande').textContent = r.letra;
+  if (rodadaMontada !== r.numero) montarCampos(sala);
+
+  const banner = $('banner-stop');
+  if (sala.fase === 'encerrando' && r.stopPor) {
+    banner.textContent = r.stopPor.id === meuId
+      ? 'Você apertou STOP! A rodada está encerrando…'
+      : `${r.stopPor.nome} apertou STOP! Termine de digitar, a rodada está encerrando…`;
+    banner.classList.add('mostrar');
+  } else {
+    banner.classList.remove('mostrar');
+  }
+
+  $('progresso-jogadores').innerHTML = sala.jogadores.map(j =>
+    `${escapar(j.nome)}${j.id === meuId ? ' (você)' : ''}: ${j.preenchidas ?? 0} de ${r.categorias.length}`
+  ).join('<br>');
+
+  atualizarBotaoStop();
+  atualizarCronometro();
+}
+
+function preenchidasLocais() {
+  return respostasLocais.filter(r => r.trim().length > 0).length;
+}
+
+function atualizarBotaoStop() {
+  const sala = estadoAtual;
+  if (!sala || !sala.rodada) return;
+  const btn = $('btn-stop');
+  const regra = $('regra-stop');
+  if (!sala.config.stopLigado) {
+    btn.classList.add('oculto');
+    regra.textContent = 'STOP desligado nesta rodada — vale o cronômetro.';
+    return;
+  }
+  btn.classList.remove('oculto');
+  const minimo = sala.rodada.minimoStop;
+  const total = sala.rodada.categorias.length;
+  const minhas = preenchidasLocais();
+  if (sala.fase === 'encerrando') {
+    btn.disabled = true;
+    regra.textContent = 'Rodada encerrando…';
+  } else {
+    btn.disabled = minhas < minimo;
+    regra.textContent = minhas < minimo
+      ? `Preencha pelo menos ${minimo} de ${total} categorias para apertar STOP (você preencheu ${minhas}).`
+      : `Você já pode apertar STOP (${minhas} de ${total} preenchidas).`;
+  }
+}
+
+function atualizarCronometro() {
+  const sala = estadoAtual;
+  if (!sala || !sala.rodada || (sala.fase !== 'rodada' && sala.fase !== 'encerrando')) return;
+  const fim = sala.fase === 'encerrando' ? sala.rodada.encerraEm : sala.rodada.terminaEm;
+  const restanteMs = Math.max(0, fim - (Date.now() + diferencaRelogio));
+  const segundos = Math.ceil(restanteMs / 1000);
+  const mm = String(Math.floor(segundos / 60));
+  const ss = String(segundos % 60).padStart(2, '0');
+  $('cronometro').textContent = `${mm}:${ss}`;
+  const urgente = segundos <= 10;
+  $('cronometro').classList.toggle('urgente', urgente);
+  const totalMs = sala.fase === 'encerrando' ? 5000 : sala.config.tempoSegundos * 1000;
+  const barra = $('barra-tempo');
+  barra.style.width = Math.min(100, (restanteMs / totalMs) * 100) + '%';
+  barra.classList.toggle('urgente', urgente);
+}
+
+function desenharResultado(sala) {
+  const r = sala.rodada;
+  rodadaMontada = null;
+  $('contagem-resultado').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
+  $('titulo-resultado').textContent = `Rodada ${r.numero} · letra ${r.letra}`;
+  $('resumo-resultado').textContent = r.motivoFim === 'stop' && r.stopPor
+    ? `${r.stopPor.nome} apertou STOP. Confira as respostas da turma — os pontos vêm na próxima etapa.`
+    : 'O tempo acabou. Confira as respostas da turma — os pontos vêm na próxima etapa.';
+
+  const todos = r.respostasDeTodos || [];
+  const cabecalho = '<tr><th>Categoria</th>' + todos.map(p =>
+    `<th>${escapar(p.nome)}${p.jogadorId === meuId ? ' (você)' : ''}</th>`).join('') + '</tr>';
+  const linhas = r.categorias.map((categoria, i) => '<tr><td>' + escapar(categoria) + '</td>' +
+    todos.map(p => {
+      const resposta = (p.respostas[i] || '').trim();
+      return resposta ? `<td>${escapar(resposta)}</td>` : '<td class="vazio">—</td>';
+    }).join('') + '</tr>').join('');
+  $('tabela-resultado').innerHTML = `<table class="resultado">${cabecalho}${linhas}</table>`;
+
+  const anfitriao = souAnfitriao(sala);
+  $('nova-rodada-anfitriao').classList.toggle('oculto', !anfitriao);
+  $('nova-rodada-convidado').classList.toggle('oculto', anfitriao);
+}
+
+// Envio das respostas: ao digitar (debounce curto) e também junto do sinal
+// de 1s enquanto houver algo não confirmado — se a rede falhar, tenta de novo.
+function agendarEnvioRespostas() {
+  clearTimeout(temporizadorEnvio);
+  temporizadorEnvio = setTimeout(enviarRespostas, 500);
+}
+async function enviarRespostas() {
+  if (!respostasSujas || !codigoSala || !meuId) return;
+  const enviadas = [...respostasLocais];
+  try {
+    await chamarApi(`/api/salas/${codigoSala}/respostas`, { jogadorId: meuId, respostas: enviadas });
+    if (JSON.stringify(enviadas) === JSON.stringify(respostasLocais)) respostasSujas = false;
+  } catch {
+    // Sem alarde: o próximo sinal tenta de novo com as respostas junto.
+  }
 }
 
 function comecarSinal() {
   pararSinal();
   relogioSinal = setInterval(async () => {
     try {
-      const dados = await chamarApi(`/api/salas/${codigoSala}/sinal`, { jogadorId: meuId });
+      const corpo = { jogadorId: meuId };
+      if (respostasSujas) corpo.respostas = [...respostasLocais];
+      const dados = await chamarApi(`/api/salas/${codigoSala}/sinal`, corpo);
+      if (corpo.respostas && JSON.stringify(corpo.respostas) === JSON.stringify(respostasLocais))
+        respostasSujas = false;
       desenharSala(dados.sala);
-      esconderAviso('aviso-sala');
     } catch (e) {
-      mostrarAviso('aviso-sala', e.message);
-      pararSinal();
+      // Falha passageira de rede não derruba a tela; só avisa se a sala sumiu.
+      if (/não está mais|não existe mais/.test(e.message)) {
+        pararSinal();
+        apagarSessao();
+        mostrarTela('tela-inicial');
+        mostrarAviso('aviso-inicial', e.message);
+      }
     }
-  }, 2000);
+  }, 1000);
+  relogioCronometro = setInterval(atualizarCronometro, 250);
 }
-function pararSinal() { if (relogioSinal) clearInterval(relogioSinal); relogioSinal = null; }
+function pararSinal() {
+  if (relogioSinal) clearInterval(relogioSinal);
+  if (relogioCronometro) clearInterval(relogioCronometro);
+  relogioSinal = null; relogioCronometro = null;
+}
+
+function configEscolhida() {
+  const stop = $('cfg-stop').value;
+  return {
+    qtdCategorias: Number($('cfg-categorias').value),
+    tempoSegundos: Number($('cfg-tempo').value),
+    stopLigado: stop !== 'desligado',
+    stopMinimo: stop === 'todas' ? 'todas' : 'metade',
+  };
+}
 
 async function criarSala() {
   const nome = nomeDigitado(); if (!nome) return;
@@ -188,6 +551,7 @@ async function criarSala() {
     const dados = await chamarApi('/api/salas', { nome });
     meuId = dados.voce.id;
     desenharSala(dados.sala);
+    guardarSessao(nome);
     comecarSinal();
   } catch (e) { mostrarAviso('aviso-inicial', e.message); }
   finally { $('btn-criar').disabled = false; $('btn-criar').textContent = 'Criar uma sala'; }
@@ -207,6 +571,7 @@ async function entrarSala() {
     const dados = await chamarApi(`/api/salas/${codigo}/entrar`, { nome });
     meuId = dados.voce.id;
     desenharSala(dados.sala);
+    guardarSessao(nome);
     comecarSinal();
   } catch (e) { mostrarAviso('aviso-inicial', e.message); }
   finally { $('btn-entrar').disabled = false; $('btn-entrar').textContent = 'Entrar'; }
@@ -215,14 +580,81 @@ async function entrarSala() {
 async function sairSala() {
   pararSinal();
   try { await chamarApi(`/api/salas/${codigoSala}/sair`, { jogadorId: meuId }); } catch {}
-  meuId = null; codigoSala = null;
-  $('tela-sala').classList.add('oculto');
-  $('tela-inicial').classList.remove('oculto');
+  meuId = null; codigoSala = null; estadoAtual = null; rodadaMontada = null;
+  apagarSessao();
+  mostrarTela('tela-inicial');
+}
+
+async function enviarConfig() {
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/config`,
+      { jogadorId: meuId, config: configEscolhida() });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-config');
+  } catch (e) { mostrarAviso('aviso-config', e.message); }
+}
+
+async function iniciarRodada() {
+  $('btn-iniciar').disabled = true; $('btn-iniciar').textContent = 'Começando…';
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/iniciar`,
+      { jogadorId: meuId, config: configEscolhida() });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-config');
+  } catch (e) { mostrarAviso('aviso-config', e.message); }
+  finally { $('btn-iniciar').disabled = false; $('btn-iniciar').textContent = 'Começar a rodada'; }
+}
+
+async function apertarStop() {
+  $('btn-stop').disabled = true;
+  try {
+    // Manda as respostas junto: o servidor confere a regra com o texto atual.
+    const dados = await chamarApi(`/api/salas/${codigoSala}/stop`,
+      { jogadorId: meuId, respostas: [...respostasLocais] });
+    respostasSujas = false;
+    desenharSala(dados.sala);
+    esconderAviso('aviso-rodada');
+  } catch (e) {
+    mostrarAviso('aviso-rodada', e.message);
+    atualizarBotaoStop();
+  }
+}
+
+async function novaRodada() {
+  $('btn-nova-rodada').disabled = true;
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/nova-rodada`, { jogadorId: meuId });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-resultado');
+  } catch (e) { mostrarAviso('aviso-resultado', e.message); }
+  finally { $('btn-nova-rodada').disabled = false; }
+}
+
+// Ao reabrir a página, volta para a sala onde estava (inclusive no meio da rodada).
+async function tentarVoltar() {
+  const sessao = lerSessao();
+  if (!sessao || !sessao.codigo || !sessao.jogadorId) return;
+  if (sessao.nome) $('nome').value = sessao.nome;
+  try {
+    const dados = await chamarApi(`/api/salas/${sessao.codigo}/sinal`, { jogadorId: sessao.jogadorId });
+    meuId = sessao.jogadorId;
+    desenharSala(dados.sala);
+    comecarSinal();
+  } catch {
+    apagarSessao(); // sala acabou ou o jogador saiu da lista: começa do zero
+  }
 }
 
 $('btn-criar').addEventListener('click', criarSala);
 $('btn-entrar').addEventListener('click', entrarSala);
 $('btn-sair').addEventListener('click', sairSala);
+$('btn-sair-rodada').addEventListener('click', sairSala);
+$('btn-sair-resultado').addEventListener('click', sairSala);
+$('btn-iniciar').addEventListener('click', iniciarRodada);
+$('btn-stop').addEventListener('click', apertarStop);
+$('btn-nova-rodada').addEventListener('click', novaRodada);
+for (const id of ['cfg-categorias', 'cfg-tempo', 'cfg-stop'])
+  $(id).addEventListener('change', enviarConfig);
 $('btn-copiar').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(codigoSala); $('btn-copiar').textContent = 'Código copiado!'; }
   catch { mostrarAviso('aviso-sala', 'Não consegui copiar. O código é ' + codigoSala); }
@@ -233,10 +665,22 @@ $('btn-whatsapp').addEventListener('click', () => {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
 });
 
+// Se fechar/trocar de app no meio da rodada, tenta mandar o que digitou.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && respostasSujas && codigoSala && meuId) {
+    try {
+      navigator.sendBeacon(`/api/salas/${codigoSala}/respostas`,
+        new Blob([JSON.stringify({ jogadorId: meuId, respostas: respostasLocais })],
+          { type: 'application/json' }));
+    } catch {}
+  }
+});
+
+tentarVoltar();
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
 </body>
 </html>
-

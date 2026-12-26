@@ -1,7 +1,7 @@
 // Service worker simples: guarda a "casca" do app para abrir rápido e
 // permitir a instalação. As chamadas /api/ nunca são guardadas em cache —
 // a sala precisa estar sempre atualizada.
-const CACHE = 'adedonha-v1';
+const CACHE = 'adedonha-v2';
 const ARQUIVOS = ['.', 'index.html', 'manifest.webmanifest', 'icons/icone-192.png', 'icons/icone-512.png'];
 
 self.addEventListener('install', evento => {
@@ -29,4 +29,3 @@ self.addEventListener('fetch', evento => {
       .catch(() => caches.match(evento.request))
   );
 });
-
