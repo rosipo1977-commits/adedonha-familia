@@ -88,26 +88,28 @@
     background-image: var(--fundo);
     background-size: 280px 140px, 280px 140px, 280px 140px, 280px 140px, auto;
     color: var(--tinta); min-height: 100dvh; padding: 48px 16px 40px; font-size: 1.05rem;
+    text-align: center; font-weight: 600;
   }
   main { max-width: 480px; margin: 0 auto; }
-  h1 { font-size: 2.5rem; line-height: 1.1; color: var(--titulo); }
+  h1 { font-size: 2.5rem; line-height: 1.1; color: var(--titulo); text-align: center; font-weight: 800; }
   h1 .destaque { background: var(--destaque); color: var(--destaque-texto); padding: 0 10px; border-radius: 10px; display: inline-block; }
-  .subtitulo { color: var(--suave); margin: 14px 0 24px; line-height: 1.55; }
+  .subtitulo { color: var(--suave); margin: 14px 0 24px; line-height: 1.55; text-align: center; font-weight: 600; }
   .cartao {
     background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px;
     padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(91,58,0,.08);
   }
-  label { display: block; font-weight: 700; margin-bottom: 8px; color: var(--titulo); font-size: 1.05rem; }
+  label { display: block; font-weight: 800; margin-bottom: 8px; color: var(--titulo); font-size: 1.08rem; text-align: center; }
   input, select {
-    width: 100%; padding: 16px; font-size: 1.15rem; border-radius: 12px;
+    width: 100%; padding: 16px; font-size: 1.18rem; border-radius: 12px;
     border: 2px solid var(--borda-forte); background: var(--superficie); color: var(--tinta); outline: none;
+    text-align: center; font-weight: 700; font-family: inherit;
   }
   input:focus, select:focus { border-color: #1d6fb8; }
   input.erro-campo { border-color: #c62828; }
   input:disabled { opacity: .6; }
   #codigo { text-transform: uppercase; letter-spacing: .35em; font-weight: 800; text-align: center; }
   button {
-    width: 100%; padding: 17px; font-size: 1.12rem; font-weight: 700; border: 0;
+    width: 100%; padding: 17px; font-size: 1.14rem; font-weight: 800; border: 0; text-align: center; font-family: inherit;
     border-radius: 12px; cursor: pointer; margin-top: 12px;
   }
   .btn-criar { background: var(--criar); color: #fff; }
@@ -125,6 +127,7 @@
   button:disabled { opacity: .45; cursor: default; }
   .separador { text-align: center; color: var(--suave2); margin: 4px 0 16px; }
   .aviso {
+    text-align: center; font-weight: 700;
     display: none; background: #fdeec9; color: #6b4e00; border: 1px solid var(--borda);
     border-radius: 12px; padding: 12px 14px; margin-top: 12px; line-height: 1.45;
   }
@@ -137,25 +140,26 @@
     gap: 10px; margin-top: 10px;
   }
   .jogador {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 8px;
+    text-align: center; font-weight: 700;
     background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
     padding: 14px; font-size: 1.1rem;
   }
   .selo { background: var(--destaque); color: var(--destaque-texto); font-size: .82rem; font-weight: 800; padding: 4px 11px; border-radius: 999px; }
   .voce { color: var(--suave2); font-size: .92rem; }
-  .topo-sala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  h2 { font-size: 2rem; color: var(--titulo); }
-  .contagem { color: var(--suave); margin-bottom: 4px; }
-  .rodape { text-align: right; color: var(--suave2); font-size: .88rem; margin-top: 8px; }
+  .topo-sala { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; text-align: center; }
+  h2 { font-size: 2rem; color: var(--titulo); text-align: center; font-weight: 800; }
+  .contagem { color: var(--suave); margin-bottom: 4px; text-align: center; font-weight: 700; }
+  .rodape { text-align: center; font-weight: 600; color: var(--suave2); font-size: .88rem; margin-top: 8px; }
   .oculto { display: none; }
   .config-linha { margin-bottom: 14px; }
   .config-linha:last-child { margin-bottom: 0; }
-  .resumo-config { color: var(--suave); line-height: 1.6; }
+  .resumo-config { color: var(--suave); line-height: 1.6; text-align: center; font-weight: 600; }
   .aguardando { text-align: center; color: var(--suave); line-height: 1.6; padding: 8px 0; }
   /* Roleta colorida do sorteio da letra (pedido do Ronaldo): faixa de letras
      coloridas passando e desacelerando até parar na letra sorteada. */
   .roleta {
-    position: relative; overflow: hidden; height: 112px;
+    position: relative; overflow: hidden; height: 128px;
     background: var(--cartao); border: 2px solid var(--borda); border-radius: 20px;
   }
   .roleta-trilha {
@@ -163,14 +167,18 @@
     will-change: transform;
   }
   .roleta-letra {
-    flex: 0 0 72px; height: 84px; margin: 0 4px; border-radius: 16px;
+    flex: 0 0 72px; height: 96px; margin: 0 4px; border-radius: 16px;
     display: grid; place-items: center;
-    font-size: 3rem; font-weight: 800; color: var(--tinta);
+    font-size: 3.4rem; font-weight: 900; color: var(--tinta);
   }
   .roleta-letra.final { outline: 4px solid var(--titulo); outline-offset: -4px; }
   .roleta.parada .roleta-letra.final { animation: pulso-letra .45s ease-out; }
   @keyframes pulso-letra {
     0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); }
+  }
+  .roleta::after {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px;
+    transform: translateX(-50%); background: var(--titulo); opacity: .55; pointer-events: none;
   }
   .roleta-marcador {
     position: absolute; left: 50%; top: 0; transform: translateX(-50%);
@@ -186,7 +194,9 @@
   .barra-tempo { height: 12px; background: var(--secundario); border-radius: 999px; overflow: hidden; margin-top: 8px; }
   .barra-tempo > div { height: 100%; background: #1e9e5a; border-radius: 999px; transition: width .25s linear; }
   .barra-tempo > div.urgente { background: #c62828; }
-  .campo-resposta { margin-bottom: 16px; }
+  .campo-resposta { margin-bottom: 16px; text-align: center; }
+  .campo-resposta label { font-size: 1.15rem; }
+  .campo-resposta input { font-size: 1.32rem; font-weight: 800; text-align: center; padding: 18px 14px; }
   .campo-resposta:last-child { margin-bottom: 0; }
   .banner-stop {
     display: none; background: #c62828; color: #fff; border-radius: 12px;
@@ -200,7 +210,7 @@
      horizontal confortável e a coluna da categoria sempre visível. */
   table.resultado { border-collapse: collapse; width: 100%; font-size: 1.05rem; }
   table.resultado th, table.resultado td {
-    border-bottom: 1px solid var(--borda); padding: 14px; text-align: left;
+    border-bottom: 1px solid var(--borda); padding: 14px; text-align: center; font-weight: 700;
     vertical-align: top; min-width: 132px; word-break: break-word; line-height: 1.45;
   }
   table.resultado th { color: var(--titulo); background: var(--papel); font-size: 1.08rem; }
@@ -220,11 +230,7 @@
   }
   .btn-avatar.escolhido { border-color: var(--titulo); background: var(--destaque-suave); outline: 2px solid var(--titulo); }
   .avatar { font-size: 1.25em; }
-  #btn-som {
-    position: fixed; top: 10px; right: 12px; z-index: 5; width: auto;
-    margin: 0; padding: 8px 14px; font-size: 1.25rem; line-height: 1.2;
-    background: var(--cartao); border: 1px solid var(--borda); border-radius: 999px;
-  }
+  .btn-som { background: var(--secundario); color: var(--destaque-texto); border: 1px solid var(--borda); }
   .btn-discreto {
     background: transparent; color: var(--suave2); border: 0; font-size: .98rem;
     font-weight: 600; padding: 12px; text-decoration: underline;
@@ -237,8 +243,9 @@
     padding: 16px; margin-bottom: 22px;
   }
   .conf-categoria:last-child { margin-bottom: 0; }
-  .conf-titulo { font-weight: 800; color: var(--titulo); margin-bottom: 6px; font-size: 1.18rem; }
+  .conf-titulo { text-align: center; font-weight: 800; color: var(--titulo); margin-bottom: 6px; font-size: 1.18rem; }
   .conf-resposta {
+    text-align: center;
     background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
     padding: 16px; margin-top: 12px;
   }
@@ -248,9 +255,9 @@
   .btn-ok.escolhido { background: var(--entrar); color: #fff; border-color: #177245; }
   .conf-resposta.anulada { border-color: #c62828; background: #fdecea; opacity: .85; }
   .conf-resposta.zerada { opacity: .65; }
-  .conf-texto { line-height: 1.45; word-break: break-word; font-size: 1.08rem; }
-  .conf-nome { color: var(--titulo); font-weight: 700; }
-  .conf-estado { font-size: .9rem; color: var(--suave); margin-top: 3px; line-height: 1.45; }
+  .conf-texto { line-height: 1.45; word-break: break-word; font-size: 1.15rem; font-weight: 700; text-align: center; }
+  .conf-nome { color: var(--titulo); font-weight: 800; }
+  .conf-estado { text-align: center; font-weight: 600; font-size: .95rem; color: var(--suave); margin-top: 3px; line-height: 1.45; }
   .conf-estado .ruim { color: #b3261e; font-weight: 700; }
   .conf-estado .bom { color: #146c43; font-weight: 700; }
   .btn-voto {
@@ -265,13 +272,13 @@
   .pontos-5 { background: #fdeec9; color: #6b4e00; }
   .pontos-0 { background: #ece5d3; color: #6b5d4f; }
   .placar-linha {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    display: flex; justify-content: center; align-items: center; gap: 14px; text-align: center; font-weight: 700;
     background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
     padding: 16px; margin-top: 12px; font-size: 1.12rem;
   }
   .placar-linha.lider { border-color: var(--destaque-borda); background: var(--destaque-suave); }
   .placar-pontos { font-weight: 800; font-size: 1.2rem; color: var(--titulo); }
-  .historico-linha { color: var(--suave); line-height: 1.75; font-size: 1.02rem; margin-top: 6px; }
+  .historico-linha { text-align: center; font-weight: 600; color: var(--suave); line-height: 1.75; font-size: 1.02rem; margin-top: 6px; }
   .campeao {
     text-align: center; background: var(--destaque-suave); border: 2px solid var(--destaque-borda);
     border-radius: 16px; padding: 22px 16px; margin-bottom: 16px;
@@ -279,21 +286,47 @@
   .campeao .trofeu { font-size: 3rem; line-height: 1; }
   .campeao .nome-campeao { font-size: 2rem; font-weight: 800; color: #8a5a00; margin-top: 8px; }
   .campeao .detalhe-campeao { color: var(--suave); margin-top: 6px; line-height: 1.5; }
+  /* Abas recolhidas (menos é mais): configurações, avatar, regras e placar
+     ficam escondidos até tocar — a tela principal mostra só o essencial. */
+  details.aba { margin-top: 12px; }
+  details.aba > summary {
+    list-style: none; cursor: pointer; text-align: center; font-weight: 800;
+    font-size: 1.1rem; color: var(--destaque-texto); background: var(--secundario);
+    border: 1px solid var(--borda); border-radius: 12px; padding: 16px;
+  }
+  details.aba > summary::-webkit-details-marker { display: none; }
+  details.aba[open] > summary { border-radius: 12px 12px 0 0; }
+  .aba-conteudo {
+    border: 1px solid var(--borda); border-top: 0; border-radius: 0 0 12px 12px;
+    padding: 16px; background: var(--cartao);
+  }
+  .regras { text-align: left; font-weight: 550; line-height: 1.65; }
+  .regras p { margin-bottom: 10px; }
+  .regras p:last-child { margin-bottom: 0; }
+  .classificacao-linha {
+    display: grid; grid-template-columns: 64px 1fr 92px; align-items: center; gap: 10px;
+    background: var(--superficie); border: 1px solid var(--borda); border-radius: 12px;
+    padding: 18px 14px; margin-top: 12px; font-size: 1.18rem; font-weight: 800; text-align: center;
+  }
+  .classificacao-linha.primeiro { border-color: var(--destaque-borda); background: var(--destaque-suave); }
+  .classificacao-posicao { font-size: 1.3rem; color: var(--titulo); }
+  .classificacao-nome { text-align: center; word-break: break-word; }
+  .classificacao-pontos { color: var(--titulo); font-size: 1.25rem; white-space: nowrap; }
 </style>
 </head>
 <body>
-<button id="btn-som" aria-label="Ligar ou desligar o som">🔊</button>
 <main>
   <!-- Tela inicial -->
   <section id="tela-inicial">
     <h1>Adedonha<br><span class="destaque">da Família</span></h1>
-    <p class="subtitulo">O clássico do caderno, cada um no seu celular. Crie uma sala e mande o código pra turma — sem cadastro.</p>
 
     <div class="cartao">
       <label for="nome">Seu nome no jogo</label>
       <input id="nome" type="text" maxlength="20" placeholder="Ex.: Laura" autocomplete="name">
-      <label style="margin-top:16px">Seu avatar</label>
-      <div class="grade-avatares" id="grade-avatares"></div>
+      <details class="aba" id="aba-avatar">
+        <summary id="resumo-avatar">Meu avatar 🐝</summary>
+        <div class="aba-conteudo"><div class="grade-avatares" id="grade-avatares"></div></div>
+      </details>
       <button class="btn-criar" id="btn-criar">Criar uma sala</button>
       <div class="aviso" id="aviso-inicial"></div>
     </div>
@@ -311,17 +344,27 @@
     </div>
 
     <div class="cartao">
-      <label for="seletor-tema">Tema do fundo</label>
-      <select id="seletor-tema">
+      <details class="aba" id="aba-configuracoes">
+        <summary>⚙️ Configurações</summary>
+        <div class="aba-conteudo">
+          <label for="seletor-tema">Tema do fundo</label>
+          <select id="seletor-tema">
             <option value="padrao">🎨 Padrão</option>
             <option value="natal">🎄 Natal</option>
             <option value="carnaval">🎭 Carnaval</option>
             <option value="saojoao">🔥 São João</option>
             <option value="pascoa">🐰 Páscoa</option>
-      </select>
+          </select>
+          <button type="button" class="btn-som" data-btn-som>🔊 Som ligado</button>
+        </div>
+      </details>
+      <details class="aba" id="aba-regras">
+        <summary>❓ Dúvidas e regras</summary>
+        <div class="aba-conteudo"><div class="regras" data-regras></div></div>
+      </details>
     </div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
 
   <!-- Sala de espera + configuração da rodada -->
@@ -337,7 +380,6 @@
     <div class="cartao" style="margin-top:16px">
       <p class="rotulo-codigo">Código da sala</p>
       <p class="codigo-grande" id="codigo-grande"></p>
-      <p style="color:var(--suave); line-height:1.5; text-align:center">Mande este código pra turma. Todo mundo abre o jogo, escreve o nome e entra com o código.</p>
       <button class="btn-secundario" id="btn-copiar">Copiar código</button>
       <button class="btn-entrar" id="btn-whatsapp">Enviar no WhatsApp</button>
       <div class="aviso" id="aviso-sala"></div>
@@ -349,7 +391,13 @@
     </div>
 
     <div class="cartao" id="cartao-config">
-      <label>Configuração da rodada</label>
+      <div id="iniciar-anfitriao" class="oculto">
+        <button class="btn-entrar" id="btn-iniciar" style="margin-top:0">Começar a rodada</button>
+      </div>
+      <p class="aguardando oculto" id="aguardando-anfitriao">Aguardando o anfitrião começar…</p>
+      <details class="aba" id="aba-config-partida">
+        <summary>⚙️ Configuração da partida</summary>
+        <div class="aba-conteudo">
       <div id="config-anfitriao" class="oculto">
         <div class="config-linha">
           <label for="cfg-categorias">Categorias sorteadas</label>
@@ -385,20 +433,24 @@
             <option value="10">Partida de 10 rodadas</option>
           </select>
         </div>
-        <button class="btn-entrar" id="btn-iniciar">Começar a rodada</button>
       </div>
       <div id="config-convidado" class="oculto">
         <p class="resumo-config" id="resumo-config"></p>
-        <p class="aguardando">Aguardando o anfitrião começar a rodada…</p>
       </div>
+        </div>
+      </details>
       <div class="aviso" id="aviso-config"></div>
     </div>
 
     <div class="cartao oculto" id="cartao-placar-espera">
-      <label id="titulo-placar-espera">Placar</label>
-      <div id="placar-espera"></div>
-      <div id="historico-espera" style="margin-top:14px"></div>
-      <button class="btn-perigo oculto" id="btn-zerar-placar">Zerar placar</button>
+      <details class="aba" id="aba-placar-espera" style="margin-top:0">
+        <summary id="titulo-placar-espera">🏆 Placar geral</summary>
+        <div class="aba-conteudo">
+          <div id="placar-espera"></div>
+          <div id="historico-espera" style="margin-top:14px"></div>
+          <button class="btn-perigo oculto" id="btn-zerar-placar">Zerar placar</button>
+        </div>
+      </details>
       <div class="aviso" id="aviso-placar"></div>
     </div>
 
@@ -407,17 +459,27 @@
     </div>
 
     <div class="cartao">
-      <label for="seletor-tema-sala">Tema do fundo</label>
-      <select id="seletor-tema-sala">
+      <details class="aba" id="aba-configuracoes-sala" style="margin-top:0">
+        <summary>⚙️ Configurações</summary>
+        <div class="aba-conteudo">
+          <label for="seletor-tema-sala">Tema do fundo</label>
+          <select id="seletor-tema-sala">
             <option value="padrao">🎨 Padrão</option>
             <option value="natal">🎄 Natal</option>
             <option value="carnaval">🎭 Carnaval</option>
             <option value="saojoao">🔥 São João</option>
             <option value="pascoa">🐰 Páscoa</option>
-      </select>
+          </select>
+          <button type="button" class="btn-som" data-btn-som>🔊 Som ligado</button>
+        </div>
+      </details>
+      <details class="aba" id="aba-regras-sala">
+        <summary>❓ Dúvidas e regras</summary>
+        <div class="aba-conteudo"><div class="regras" data-regras></div></div>
+      </details>
     </div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
 
   <!-- Rodada -->
@@ -450,7 +512,7 @@
     <p class="regra-stop" id="regra-stop"></p>
     <div class="aviso" id="aviso-rodada"></div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
 
   <!-- Conferência: votação de anulação antes de pontuar -->
@@ -463,7 +525,6 @@
       <button class="btn-sair" id="btn-sair-conferencia">Sair</button>
     </div>
 
-    <p class="subtitulo" id="resumo-conferencia" style="margin-top:14px"></p>
 
     <div class="cartao">
       <div id="lista-conferencia"></div>
@@ -474,11 +535,11 @@
       <div id="fechar-anfitriao" class="oculto">
         <button class="btn-fechar" id="btn-fechar-conferencia" style="margin-top:0">Fechar conferência e pontuar</button>
       </div>
-      <p class="aguardando oculto" id="fechar-convidado">Dê OK ou Anular em cada resposta. Quando todo mundo conferir tudo, a conferência fecha sozinha.</p>
+      <p class="aguardando oculto" id="fechar-convidado"></p>
       <div class="aviso" id="aviso-conferencia"></div>
     </div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
 
   <!-- Resultado da rodada, com pontos e placar -->
@@ -491,16 +552,20 @@
       <button class="btn-sair" id="btn-sair-resultado">Sair</button>
     </div>
 
-    <p class="subtitulo" id="resumo-resultado" style="margin-top:14px"></p>
-
-    <div class="cartao">
-      <div class="tabela-rolagem" id="tabela-resultado"></div>
-    </div>
-
-    <div class="cartao">
-      <label id="titulo-placar-resultado">Placar geral</label>
-      <div id="placar-resultado"></div>
-      <div id="historico-resultado" style="margin-top:14px"></div>
+    <div class="cartao" style="margin-top:16px">
+      <label>Classificação da rodada</label>
+      <div id="classificacao-resultado"></div>
+      <details class="aba" id="aba-placar-geral">
+        <summary id="titulo-placar-resultado">🏆 Placar geral</summary>
+        <div class="aba-conteudo">
+          <div id="placar-resultado"></div>
+          <div id="historico-resultado" style="margin-top:14px"></div>
+        </div>
+      </details>
+      <details class="aba" id="aba-regras-resultado">
+        <summary>❓ Dúvidas e regras</summary>
+        <div class="aba-conteudo"><div class="regras" data-regras></div></div>
+      </details>
     </div>
 
     <div class="cartao">
@@ -512,7 +577,7 @@
       <div class="aviso" id="aviso-resultado"></div>
     </div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
 
   <!-- Fim da partida -->
@@ -537,9 +602,10 @@
     </div>
 
     <div class="cartao">
-      <label>Rodada a rodada</label>
-      <div id="historico-fim"></div>
-      <div class="tabela-rolagem" id="tabela-fim" style="margin-top:14px"></div>
+      <details class="aba" id="aba-historico-fim" style="margin-top:0">
+        <summary>Rodada a rodada</summary>
+        <div class="aba-conteudo"><div id="historico-fim"></div></div>
+      </details>
     </div>
 
     <div class="cartao">
@@ -550,7 +616,7 @@
       <div class="aviso" id="aviso-fim"></div>
     </div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
   <!-- Ranking geral da família (acumulado entre partidas) -->
   <section id="tela-ranking" class="oculto">
@@ -564,19 +630,12 @@
 
     <div class="cartao" style="margin-top:16px">
       <div id="lista-ranking"></div>
-      <p class="aguardando" id="ranking-vazio" style="display:none">
-        Ainda não tem partida completa registrada. Termine uma partida com
-        número de rodadas e os pontos entram aqui.
-      </p>
-      <p class="regra-stop">
-        O ranking fica guardado no servidor enquanto ele estiver acordado —
-        se o servidor reiniciar, ele zera.
-      </p>
+      <p class="aguardando" id="ranking-vazio" style="display:none">Ainda não tem partida completa registrada.</p>
       <button class="btn-perigo oculto" id="btn-zerar-ranking">Zerar ranking geral</button>
       <div class="aviso" id="aviso-ranking"></div>
     </div>
 
-    <p class="rodape">Etapa 3 · ajustes</p>
+    <p class="rodape">Etapa 3 · ajustes 2</p>
   </section>
 </main>
 
@@ -705,6 +764,8 @@ function desenharSala(sala) {
     const anfitriao = souAnfitriao(sala);
     $('config-anfitriao').classList.toggle('oculto', !anfitriao);
     $('config-convidado').classList.toggle('oculto', anfitriao);
+    $('iniciar-anfitriao').classList.toggle('oculto', !anfitriao);
+    $('aguardando-anfitriao').classList.toggle('oculto', anfitriao);
     if (anfitriao) {
       // Não sobrescreve o que o anfitrião está escolhendo neste instante.
       if (document.activeElement !== $('cfg-categorias')) $('cfg-categorias').value = String(sala.config.qtdCategorias);
@@ -720,8 +781,8 @@ function desenharSala(sala) {
     $('cartao-placar-espera').classList.toggle('oculto', !temPlacar);
     if (temPlacar) {
       $('titulo-placar-espera').textContent = sala.partida.rodadasTotal
-        ? `Placar · rodada ${Math.min(sala.partida.concluidas + 1, sala.partida.rodadasTotal)} de ${sala.partida.rodadasTotal} a caminho`
-        : 'Placar acumulado';
+        ? `🏆 Placar geral · ${sala.partida.concluidas} de ${sala.partida.rodadasTotal} rodadas`
+        : '🏆 Placar geral';
       $('placar-espera').innerHTML = placarHtml(sala);
       $('historico-espera').innerHTML = historicoHtml(sala);
       $('btn-zerar-placar').classList.toggle('oculto', !anfitriao);
@@ -729,8 +790,8 @@ function desenharSala(sala) {
     assinaturaTela = '';
     mostrarTela('tela-sala');
   } else if (sala.fase === 'rodada' || sala.fase === 'encerrando') {
+    mostrarTela('tela-rodada'); // antes de desenhar: a roleta precisa da largura real
     desenharRodada(sala);
-    mostrarTela('tela-rodada');
   } else if (sala.fase === 'conferencia') {
     desenharConferencia(sala);
     mostrarTela('tela-conferencia');
@@ -785,14 +846,18 @@ function montarRoleta(sala) {
   const LARGURA = 80; // 72 da letra + 4 de margem de cada lado
   const letras = [];
   if (duracao > 200 && !semMovimento) {
-    for (let i = 0; i < 26; i++)
+    for (let i = 0; i < 44; i++)
       letras.push(LETRAS_ROLETA[Math.floor(Math.random() * LETRAS_ROLETA.length)]);
   }
   letras.push(r.letra);
   trilha.innerHTML = letras.map((letra, i) =>
     `<div class="roleta-letra${i === letras.length - 1 ? ' final' : ''}" style="background:${CORES_ROLETA[i % CORES_ROLETA.length]}">${letra}</div>`
   ).join('');
-  const centro = roleta.clientWidth / 2;
+  // Largura real da faixa (a tela já está visível). Se algo medir zero,
+  // usa a largura da tela — nunca zero, senão a letra para no canto.
+  const larguraFaixa = roleta.clientWidth || document.querySelector('main').clientWidth ||
+    Math.max(280, window.innerWidth - 32);
+  const centro = larguraFaixa / 2;
   const destino = centro - ((letras.length - 1) * LARGURA + LARGURA / 2);
   const partida = centro - LARGURA / 2;
   $('rotulo-letra').textContent = duracao > 200 ? 'Sorteando a letra…' : 'A letra é';
@@ -811,6 +876,7 @@ function montarRoleta(sala) {
     if (agora - ultimoTick > 70 + t * 220) { ultimoTick = agora; somTickRoleta(); }
     if (t < 1) requestAnimationFrame(passo);
     else {
+      trilha.style.transform = `translateX(${destino}px)`; // letra final no centro
       roleta.classList.add('parada');
       somLetraParou();
       $('rotulo-letra').textContent = 'A letra é';
@@ -938,24 +1004,19 @@ function historicoHtml(sala) {
   return `<label>Histórico</label>${linhas}`;
 }
 
-function tabelaHtml(sala) {
-  const r = sala.rodada;
-  const todos = r.respostasDeTodos || [];
-  const cabecalho = '<tr><th>Categoria</th>' + todos.map(p =>
-    `<th><span class="avatar">${escapar(p.avatar || '🐝')}</span> ${escapar(p.nome)}${p.jogadorId === meuId ? ' (você)' : ''}<br>${p.totalRodada} pts</th>`).join('') + '</tr>';
-  const linhas = r.categorias.map((categoria, i) => '<tr><td>' + escapar(categoria) + '</td>' +
-    todos.map(p => {
-      const resp = p.respostas[i] || { texto: '', pontos: 0, estado: 'branco' };
-      const texto = (resp.texto || '').trim();
-      const selo = `<span class="selo-pontos pontos-${resp.pontos}">${resp.pontos}</span>`;
-      if (!texto) return `<td class="vazio">—${selo}</td>`;
-      const risco = resp.estado === 'anulada' || resp.estado === 'letra-errada'
-        ? ' style="text-decoration:line-through"' : '';
-      return `<td><span${risco}>${escapar(texto)}</span>${selo}</td>`;
-    }).join('') + '</tr>').join('');
-  return `<table class="resultado">${cabecalho}${linhas}</table>`;
+function classificacaoRodadaHtml(sala) {
+  const todos = [...(sala.rodada.respostasDeTodos || [])]
+    .sort((a, b) => b.totalRodada - a.totalRodada || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const medalhas = ['🥇', '🥈', '🥉'];
+  return todos.map(p => {
+    const posicao = 1 + todos.filter(o => o.totalRodada > p.totalRodada).length;
+    return `<div class="classificacao-linha${posicao === 1 ? ' primeiro' : ''}">
+      <span class="classificacao-posicao">${medalhas[posicao - 1] || posicao + 'º'}</span>
+      <span class="classificacao-nome"><span class="avatar">${escapar(p.avatar || '🐝')}</span> ${escapar(p.nome)}${p.jogadorId === meuId ? ' <span class="voce">(você)</span>' : ''}</span>
+      <span class="classificacao-pontos">${p.totalRodada} pts</span>
+    </div>`;
+  }).join('');
 }
-
 function desenharConferencia(sala) {
   const r = sala.rodada;
   rodadaMontada = null;
@@ -970,14 +1031,6 @@ function desenharConferencia(sala) {
 
   $('contagem-conferencia').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
   $('titulo-conferencia').textContent = `${textoRodada(sala)} · letra ${r.letra}`;
-  const fim = r.motivoFim === 'stop' && r.stopPor
-    ? `${r.stopPor.nome} apertou STOP. `
-    : 'O tempo acabou. ';
-  $('resumo-conferencia').textContent = fim +
-    `Confira item a item: toque em "OK ✓" nas respostas que valem e em "Anular" nas que não valem. ` +
-    `Uma resposta só é anulada com ${r.votosParaAnular} de ${r.totalVotantes} votos para anular (maioria); empate, ela vale. ` +
-    `Resposta única vale 10, repetida vale 5, anulada ou em branco vale 0. ` +
-    `Quando todo mundo conferir tudo, a conferência fecha sozinha.`;
   $('progresso-conferencia').textContent =
     `${r.jaConferiram ?? 0} de ${r.totalVotantes} já conferiram tudo`;
 
@@ -1034,13 +1087,10 @@ function desenharResultado(sala) {
 
   $('contagem-resultado').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
   $('titulo-resultado').textContent = `${textoRodada(sala)} · letra ${r.letra}`;
-  $('resumo-resultado').textContent = r.motivoFim === 'stop' && r.stopPor
-    ? `${r.stopPor.nome} apertou STOP. Pontos da rodada ao lado de cada resposta: única 10, repetida 5, anulada ou em branco 0.`
-    : 'O tempo acabou. Pontos da rodada ao lado de cada resposta: única 10, repetida 5, anulada ou em branco 0.';
-  $('tabela-resultado').innerHTML = tabelaHtml(sala);
+  $('classificacao-resultado').innerHTML = classificacaoRodadaHtml(sala);
   $('titulo-placar-resultado').textContent = sala.partida.rodadasTotal
-    ? `Placar geral · ${sala.partida.concluidas} de ${sala.partida.rodadasTotal} rodadas`
-    : 'Placar geral';
+    ? `🏆 Placar geral · ${sala.partida.concluidas} de ${sala.partida.rodadasTotal} rodadas`
+    : '🏆 Placar geral';
   $('placar-resultado').innerHTML = placarHtml(sala);
   $('historico-resultado').innerHTML = historicoHtml(sala);
 
@@ -1072,7 +1122,6 @@ function desenharFim(sala) {
       .map(([nome, pts]) => `${escapar(nome)} ${pts}`).join(' · ');
     return `<p class="historico-linha">Rodada ${h.numero} (letra ${escapar(h.letra)}): ${pontos}</p>`;
   }).join('');
-  $('tabela-fim').innerHTML = tabelaHtml(sala);
 
   const anfitriao = souAnfitriao(sala);
   $('nova-partida-anfitriao').classList.toggle('oculto', !anfitriao);
@@ -1430,13 +1479,17 @@ const somFimRodada = () => { nota(784, 0.18); nota(587, 0.3, 0.16); };
 const somPontos = () => [523, 659, 784].forEach((f, i) => nota(f, 0.16, i * 0.1));
 const somCampeao = () => [523, 659, 784, 1047, 784, 1047]
   .forEach((f, i) => nota(f, i === 5 ? 0.5 : 0.16, i * 0.14, 'triangle', 0.9));
-function desenharBotaoSom() { $('btn-som').textContent = somLigado ? '🔊' : '🔇'; }
-$('btn-som').addEventListener('click', () => {
-  somLigado = !somLigado;
-  try { localStorage.setItem(CHAVE_SOM, somLigado ? 'on' : 'off'); } catch {}
-  desenharBotaoSom();
-  if (somLigado) somInicioRodada(); // confirmação audível de que ligou
-});
+function desenharBotaoSom() {
+  document.querySelectorAll('[data-btn-som]').forEach(btn =>
+    btn.textContent = somLigado ? '🔊 Som ligado' : '🔇 Som desligado');
+}
+document.querySelectorAll('[data-btn-som]').forEach(btn =>
+  btn.addEventListener('click', () => {
+    somLigado = !somLigado;
+    try { localStorage.setItem(CHAVE_SOM, somLigado ? 'on' : 'off'); } catch {}
+    desenharBotaoSom();
+    if (somLigado) somInicioRodada(); // confirmação audível de que ligou
+  }));
 desenharBotaoSom();
 
 // Avatares por jogador: grade de emojis na tela inicial, escolha guardada
@@ -1449,6 +1502,7 @@ try {
   if (AVATARES.includes(guardado)) meuAvatar = guardado;
 } catch {}
 function desenharGradeAvatares() {
+  $('resumo-avatar').textContent = `Meu avatar ${meuAvatar}`;
   $('grade-avatares').innerHTML = AVATARES.map(a =>
     `<button type="button" class="btn-avatar${a === meuAvatar ? ' escolhido' : ''}" data-avatar="${a}" aria-label="Avatar ${a}">${a}</button>`
   ).join('');
@@ -1457,6 +1511,7 @@ function desenharGradeAvatares() {
       meuAvatar = btn.dataset.avatar;
       try { localStorage.setItem(CHAVE_AVATAR, meuAvatar); } catch {}
       desenharGradeAvatares();
+      $('aba-avatar').open = false; // escolheu, a aba recolhe sozinha
     });
   });
 }
@@ -1492,6 +1547,18 @@ function temaGuardado() {
 aplicarTema(temaGuardado() || temaDaEpoca(), false);
 $('seletor-tema').addEventListener('change', e => aplicarTema(e.target.value, true));
 $('seletor-tema-sala').addEventListener('change', e => aplicarTema(e.target.value, true));
+
+// Dúvidas e regras: as explicações vivem só dentro desta aba (telas limpas).
+const TEXTO_REGRAS = `
+  <p><strong>Como jogar:</strong> um cria a sala e manda o código de 6 letras pra turma. Todo mundo abre o jogo, escreve o nome e entra com o código. Até 8 jogadores, sem cadastro.</p>
+  <p><strong>A rodada:</strong> a roleta sorteia a letra e as categorias são as mesmas pra todos. Preencha cada categoria com uma palavra que comece com a letra. Ninguém vê as respostas dos outros durante a rodada.</p>
+  <p><strong>STOP:</strong> quem preencher o mínimo combinado pode apertar STOP. Todos ganham 5 segundos de fôlego para terminar de digitar. Sem STOP, vale só o cronômetro.</p>
+  <p><strong>Conferência:</strong> confira item a item com <strong>OK ✓</strong> ou <strong>Anular</strong>. Uma resposta só é anulada com maioria de votos para anular; empate, ela vale. Quando todo mundo conferir tudo, a conferência fecha sozinha.</p>
+  <p><strong>Pontos:</strong> resposta única e válida vale <strong>10</strong>; repetida vale <strong>5</strong> para cada um que repetiu; anulada, em branco ou com letra errada vale <strong>0</strong>. Escreva só a palavra, sem artigo antes (para a letra C, "cachorro", não "o cachorro").</p>
+  <p><strong>Partida:</strong> pode ser livre ou de 3, 5 ou 10 rodadas. As categorias e a letra mudam a cada rodada. Ao fim da partida sai o campeão e os pontos somam no ranking geral da família.</p>
+  <p><strong>Configurações:</strong> tema do fundo (Natal, Carnaval, São João, Páscoa), som e avatar ficam nas abas recolhidas — toque para abrir. Na sala de espera, a configuração da partida também fica numa aba; a rodada já começa no básico.</p>
+  <p><strong>Ranking geral:</strong> fica guardado no servidor enquanto ele estiver acordado; se o servidor reiniciar, ele zera.</p>`;
+document.querySelectorAll('[data-regras]').forEach(el => el.innerHTML = TEXTO_REGRAS);
 
 tentarVoltar();
 
