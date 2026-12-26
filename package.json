@@ -1,1 +1,1 @@
-{"description":"Adedonha da Família — servidor central + PWA (Etapa 1: salas)","engines":{"node":">=18"},"name":"adedonha-familia","private":true,"scripts":{"start":"node servidor/servidor.js","teste":"node servidor/teste-dois-clientes.js"},"version":"0.1.0"}
+{"description":"Adedonha da Família — servidor central + PWA (Etapa 2: rodada)","engines":{"node":">=18"},"name":"adedonha-familia","private":true,"scripts":{"start":"node servidor/servidor.js","teste":"node servidor/teste-dois-clientes.js","teste2":"node servidor/teste-etapa2.js"},"version":"0.2.0"}
