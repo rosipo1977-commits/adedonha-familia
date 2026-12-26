@@ -28,7 +28,7 @@ function validarAvatar(avatar) {
   return AVATARES.includes(avatar) ? avatar : AVATAR_PADRAO;
 }
 
-const MS_SORTEIO = 2000; // janela da animação do sorteio da letra (cliente anima;
+const MS_SORTEIO = 3800; // janela da roleta do sorteio da letra (~3,8s; cliente anima;
                          // o cronômetro só começa depois, ninguém perde tempo)
 
 // Banco de categorias estilo Stop/Adedonha (48).
