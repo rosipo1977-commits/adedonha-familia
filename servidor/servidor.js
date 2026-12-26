@@ -49,10 +49,14 @@ const CATEGORIAS = [
 const LETRAS_SORTEIO = 'ABCDEFGHIJLMNOPQRSTUV';
 
 // rodadasPartida: 0 = partida livre (sem fim); 3, 5, 10 = partida fechada.
+// categoriasModo: 'automatico' (padrão, o jogo sorteia) ou 'manual' (o
+// anfitrião escolhe as categorias na configuração da partida — pedido do
+// Ronaldo; valem em todas as rodadas até ele mudar ou voltar ao automático).
 const CONFIG_PADRAO = {
   qtdCategorias: 8, tempoSegundos: 90, stopLigado: true, stopMinimo: 'metade',
-  rodadasPartida: 0,
+  rodadasPartida: 0, categoriasModo: 'automatico', categoriasEscolhidas: [],
 };
+const MIN_CATEGORIAS_MANUAL = 3;
 
 // salas: codigo -> { codigo, jogadores, fase, config, rodada, numeroRodada,
 //   letrasUsadas, placar, historico, rodadasConcluidas, criadaEm }
@@ -134,8 +138,17 @@ function sortearCategorias(sala, qtd) {
   return sorteadas;
 }
 
+// Quantas categorias a rodada tem: no manual, as marcadas pelo anfitrião;
+// no automático, a quantidade sorteada configurada (6/8/10/12).
+function qtdCategoriasEfetiva(config) {
+  return config.categoriasModo === 'manual'
+    ? (config.categoriasEscolhidas || []).length
+    : config.qtdCategorias;
+}
+
 function minimoStop(config) {
-  return config.stopMinimo === 'todas' ? config.qtdCategorias : Math.ceil(config.qtdCategorias / 2);
+  const total = qtdCategoriasEfetiva(config);
+  return config.stopMinimo === 'todas' ? total : Math.ceil(total / 2);
 }
 
 function contarPreenchidas(respostas) {
@@ -467,6 +480,18 @@ function validarConfig(bruta, atual) {
       return { erro: 'A partida pode ser livre ou ter de 1 a 20 rodadas.' };
     config.rodadasPartida = bruta.rodadasPartida;
   }
+  if (bruta.categoriasModo !== undefined) {
+    if (!['automatico', 'manual'].includes(bruta.categoriasModo))
+      return { erro: 'As categorias são sorteadas (automático) ou escolhidas pelo anfitrião (manual).' };
+    config.categoriasModo = bruta.categoriasModo;
+  }
+  if (bruta.categoriasEscolhidas !== undefined) {
+    if (!Array.isArray(bruta.categoriasEscolhidas) ||
+        bruta.categoriasEscolhidas.some(c => typeof c !== 'string' || !CATEGORIAS.includes(c)))
+      return { erro: 'Tem categoria fora da lista do jogo. Escolha só entre as categorias mostradas.' };
+    // Sem repetir, na ordem em que foram marcadas.
+    config.categoriasEscolhidas = [...new Set(bruta.categoriasEscolhidas)];
+  }
   return { config };
 }
 
@@ -490,7 +515,18 @@ function guardarRespostas(sala, jogadorId, respostas) {
 function comecarRodada(sala) {
   const config = sala.config;
   sala.numeroRodada += 1;
-  const categorias = sortearCategorias(sala, config.qtdCategorias);
+  // Manual: exatamente as categorias escolhidas pelo anfitrião (repetem nas
+  // rodadas seguintes até ele mudar). Automático: sorteio sem repetir até
+  // esgotar o banco. As manuais contam como usadas para o sorteio seguinte
+  // não repetir o mesmo conjunto ao voltar ao automático.
+  let categorias;
+  if (config.categoriasModo === 'manual') {
+    categorias = [...config.categoriasEscolhidas];
+    sala.categoriasUsadas = [...new Set([...sala.categoriasUsadas, ...categorias])];
+    sala.categoriasAnteriores = categorias;
+  } else {
+    categorias = sortearCategorias(sala, config.qtdCategorias);
+  }
   const agora = Date.now();
   sala.rodada = {
     numero: sala.numeroRodada,
@@ -633,6 +669,14 @@ async function tratarApi(req, res, url) {
       if (erro) return responderJson(res, 400, { erro });
       sala.config = config;
     }
+    // No manual, dá para ir marcando aos poucos, mas a rodada só começa
+    // com pelo menos 3 categorias escolhidas.
+    if (sala.config.categoriasModo === 'manual' &&
+        qtdCategoriasEfetiva(sala.config) < MIN_CATEGORIAS_MANUAL)
+      return responderJson(res, 400, {
+        erro: `Escolha pelo menos ${MIN_CATEGORIAS_MANUAL} categorias para começar ` +
+          `(você escolheu ${qtdCategoriasEfetiva(sala.config)}) — ou volte para o sorteio automático.`,
+      });
     comecarRodada(sala);
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
   }
@@ -661,7 +705,7 @@ async function tratarApi(req, res, url) {
     const minimo = minimoStop(sala.config);
     if (preenchidas < minimo)
       return responderJson(res, 409, {
-        erro: `Para apertar STOP, preencha pelo menos ${minimo} de ${sala.config.qtdCategorias} categorias. Você preencheu ${preenchidas}.`,
+        erro: `Para apertar STOP, preencha pelo menos ${minimo} de ${sala.rodada.categorias.length} categorias. Você preencheu ${preenchidas}.`,
       });
     sala.rodada.stopPor = { id: jogador.id, nome: jogador.nome };
     sala.rodada.encerraEm = Date.now() + SEGUNDOS_ENCERRAMENTO * 1000;
