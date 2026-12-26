@@ -1,9 +1,11 @@
-// Adedonha da Família — servidor central (Etapa 3: conferência e pontos)
+// Adedonha da Família — servidor central (Etapa 3 + ajustes do Ronaldo)
 // Node puro, sem dependências. Guarda as salas em memória.
 // Serve também os arquivos do cliente (PWA) na mesma porta.
 //
 // Fases da sala: 'espera' -> 'rodada' -> 'encerrando' -> 'conferencia'
-//   -> 'resultado' -> 'espera'... (ou 'fim-partida' na última rodada)
+//   -> 'resultado' -> 'rodada' (próxima rodada direto, sem voltar à tela de
+//   configuração; a configuração só reaparece no fim da partida). Saída
+//   discreta do anfitrião: 'resultado' -> 'espera' (/voltar-espera).
 // O servidor é a fonte da verdade: sorteia letra/categorias, controla o
 // cronômetro, apura os votos de anulação e calcula os pontos 10/5/0.
 // A sala pode ter PARTIDA com número definido de rodadas (3, 5, 10...) ou
@@ -18,6 +20,16 @@ const PORTA = process.env.PORT || 3000;
 const PASTA_CLIENTE = path.join(__dirname, '..', 'cliente');
 const MAX_JOGADORES = 8;
 const SEGUNDOS_ENCERRAMENTO = 5; // fôlego depois do STOP para terminar de digitar
+// Avatares por jogador (pedido do Ronaldo): grade de emojis, sem foto.
+// O servidor só aceita avatar desta lista; qualquer outra coisa cai no padrão.
+const AVATARES = ['🐝','🦁','🐸','🦊','🐙','🦄','🐢','🦉','🐶','🐱','🐼','🐵','🦋','🐞','🦜','🐠','🚀','⚽','🎸','🌵','🍍','👑','🎩','🌻','🍉','🚗','✈️','🎲','🏀','🍦','⭐','❤️'];
+const AVATAR_PADRAO = '🐝';
+function validarAvatar(avatar) {
+  return AVATARES.includes(avatar) ? avatar : AVATAR_PADRAO;
+}
+
+const MS_SORTEIO = 2000; // janela da animação do sorteio da letra (cliente anima;
+                         // o cronômetro só começa depois, ninguém perde tempo)
 
 // Banco de categorias estilo Stop/Adedonha (48).
 const CATEGORIAS = [
@@ -47,6 +59,36 @@ const CONFIG_PADRAO = {
 // placar: chaveDoNome -> { nome, pontos } (pelo nome, para quem sair e voltar
 // com o mesmo nome recuperar os pontos). historico: [{ numero, letra, pontos }]
 const salas = new Map();
+
+// Ranking geral da família: acumulado entre partidas, por nome do jogador.
+// LIMITAÇÃO HONESTA: fica na memória do servidor gratuito — se o Render
+// reiniciar ou dormir, o ranking zera. Persistência de verdade pediria um
+// banco de dados (decisão futura; por enquanto, sem custo).
+// chaveDoNome -> { nome, pontos, partidas, vitorias }
+const rankingGeral = new Map();
+
+function visaoRanking() {
+  return [...rankingGeral.values()]
+    .sort((a, b) => b.pontos - a.pontos || b.vitorias - a.vitorias ||
+      a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+// Ao fim de cada partida completa, os pontos finais somam no ranking geral;
+// quem terminou no topo (pode empatar) ganha uma vitória.
+function alimentarRanking(sala) {
+  const placar = visaoPlacar(sala);
+  for (const entrada of placar) {
+    const chave = normalizarTexto(entrada.nome);
+    const geral = rankingGeral.get(chave) ||
+      { nome: entrada.nome, avatar: AVATAR_PADRAO, pontos: 0, partidas: 0, vitorias: 0 };
+    geral.nome = entrada.nome;
+    if (entrada.avatar) geral.avatar = entrada.avatar;
+    geral.pontos += entrada.pontos;
+    geral.partidas += 1;
+    if (entrada.lider) geral.vitorias += 1;
+    rankingGeral.set(chave, geral);
+  }
+}
 
 const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem I, L, O, 0, 1 (confundem)
 function gerarCodigo() {
@@ -128,13 +170,39 @@ function comecaComALetra(texto, letra) {
 function estadoResposta(sala, alvoId, indice) {
   const r = sala.rodada;
   const texto = (r.respostas[alvoId] || [])[indice] || '';
-  if (!texto.trim()) return { texto, estado: 'branco', votos: 0, votantes: [] };
+  if (!texto.trim()) return { texto, estado: 'branco', votos: 0, votantes: [], oks: 0, okantes: [] };
   if (!comecaComALetra(texto, r.letra))
-    return { texto, estado: 'letra-errada', votos: 0, votantes: [] };
+    return { texto, estado: 'letra-errada', votos: 0, votantes: [], oks: 0, okantes: [] };
   const presentes = new Set(sala.jogadores.map(j => j.id));
   const votantes = (r.votos[`${alvoId}:${indice}`] || []).filter(id => presentes.has(id));
+  const okantes = ((r.oks || {})[`${alvoId}:${indice}`] || []).filter(id => presentes.has(id));
   const anulada = votantes.length * 2 > sala.jogadores.length;
-  return { texto, estado: anulada ? 'anulada' : 'valendo', votos: votantes.length, votantes };
+  return {
+    texto, estado: anulada ? 'anulada' : 'valendo',
+    votos: votantes.length, votantes, oks: okantes.length, okantes,
+  };
+}
+
+// Itens que pedem conferência (OK ou Anular): respostas não vazias e com a
+// letra certa. Branco e letra errada já nascem zerados, sem votação.
+function itensVotaveis(sala) {
+  const r = sala.rodada;
+  const itens = [];
+  for (const id of Object.keys(r.nomes))
+    r.categorias.forEach((_, i) => {
+      const e = estadoResposta(sala, id, i);
+      if (e.estado === 'valendo' || e.estado === 'anulada') itens.push(`${id}:${i}`);
+    });
+  return itens;
+}
+
+// Quantos jogadores presentes já deram OK ou Anular em TODOS os itens.
+function quantosConferiram(sala) {
+  const itens = itensVotaveis(sala);
+  if (itens.length === 0) return sala.jogadores.length;
+  return sala.jogadores.filter(j => itens.every(chave =>
+    (sala.rodada.votos[chave] || []).includes(j.id) ||
+    ((sala.rodada.oks || {})[chave] || []).includes(j.id))).length;
 }
 
 // Pontuação clássica: única e válida = 10; repetida entre válidas = 5 para
@@ -169,6 +237,7 @@ function detalheRespostas(sala, jogadorId, pontosPorJogador) {
   return Object.keys(r.nomes).map(id => ({
     jogadorId: id,
     nome: r.nomes[id],
+    avatar: (r.avatares || {})[id] || AVATAR_PADRAO,
     totalRodada: pontosPorJogador[id] ? pontosPorJogador[id].total : 0,
     respostas: r.categorias.map((_, i) => {
       const e = estadoResposta(sala, id, i);
@@ -176,11 +245,51 @@ function detalheRespostas(sala, jogadorId, pontosPorJogador) {
         texto: e.texto,
         estado: e.estado,
         votos: e.votos,
+        oks: e.oks,
         euVotei: jogadorId ? e.votantes.includes(jogadorId) : false,
+        euDeiOk: jogadorId ? e.okantes.includes(jogadorId) : false,
         pontos: pontosPorJogador[id] ? pontosPorJogador[id].porCategoria[i] : 0,
       };
     }),
   }));
+}
+
+// Apura os pontos e fecha a conferência (manual pelo anfitrião ou automática
+// quando todo mundo já conferiu item a item — ajuste do Ronaldo).
+function fecharConferencia(sala, jogadorId) {
+  const pontos = pontuarRodada(sala);
+  sala.rodada.detalheFinal = detalheRespostas(sala, jogadorId, pontos);
+  sala.rodada.totalVotantesFinal = sala.jogadores.length;
+  const pontosPorNome = {};
+  for (const [id, nome] of Object.entries(sala.rodada.nomes)) {
+    const total = pontos[id] ? pontos[id].total : 0;
+    pontosPorNome[nome] = total;
+    const chave = normalizarTexto(nome);
+    const entrada = sala.placar[chave] || { nome, pontos: 0 };
+    entrada.nome = nome;
+    entrada.avatar = (sala.rodada.avatares || {})[id] || AVATAR_PADRAO;
+    entrada.pontos += total;
+    sala.placar[chave] = entrada;
+  }
+  sala.rodadasConcluidas += 1;
+  sala.historico.push({
+    numero: sala.rodadasConcluidas,
+    letra: sala.rodada.letra,
+    pontos: pontosPorNome,
+  });
+  const fimDaPartida = sala.config.rodadasPartida > 0 &&
+    sala.rodadasConcluidas >= sala.config.rodadasPartida;
+  sala.fase = fimDaPartida ? 'fim-partida' : 'resultado';
+  if (fimDaPartida) alimentarRanking(sala);
+}
+
+// Fecha sozinha quando todos os presentes já deram OK ou Anular em todos os
+// itens votáveis (e há pelo menos um item votável; sem nenhum, o anfitrião
+// fecha na mão para a turma ver a tela).
+function verificarFechamentoAutomatico(sala) {
+  if (sala.fase !== 'conferencia' || sala.jogadores.length === 0) return;
+  if (itensVotaveis(sala).length === 0) return;
+  if (quantosConferiram(sala) === sala.jogadores.length) fecharConferencia(sala, null);
 }
 
 // Avança a fase conforme o relógio do servidor (chamado a cada pedido e no relógio geral).
@@ -195,6 +304,8 @@ function atualizarFase(sala) {
     sala.rodada.motivoFim = 'stop';
     sala.rodada.encerradaEm = sala.rodada.encerraEm;
   }
+  // Se quem faltava conferir saiu/sumiu, a conferência pode fechar sozinha.
+  verificarFechamentoAutomatico(sala);
 }
 
 function limparSalasVelhas() {
@@ -214,11 +325,13 @@ function visaoPlacar(sala) {
   const porNome = new Map();
   for (const entrada of Object.values(sala.placar))
     porNome.set(normalizarTexto(entrada.nome),
-      { nome: entrada.nome, pontos: entrada.pontos, presente: false, jogadorId: null });
+      { nome: entrada.nome, avatar: entrada.avatar || AVATAR_PADRAO,
+        pontos: entrada.pontos, presente: false, jogadorId: null });
   for (const j of sala.jogadores) {
     const chave = normalizarTexto(j.nome);
     const entrada = porNome.get(chave) || { nome: j.nome, pontos: 0 };
     entrada.nome = j.nome;
+    entrada.avatar = j.avatar || AVATAR_PADRAO;
     entrada.presente = true;
     entrada.jogadorId = j.id;
     porNome.set(chave, entrada);
@@ -248,13 +361,15 @@ function visaoRodada(sala, jogadorId) {
   const fimEfetivo = sala.fase === 'encerrando' ? r.encerraEm : r.terminaEm;
   const visao = {
     numero: r.numero,
-    numeroNaPartida: sala.rodadasConcluidas + 1,
+    numeroNaPartida: r.numeroNaPartida,
     letra: r.letra,
     categorias: r.categorias,
+    inicioEm: r.inicioEm, // fim da animação do sorteio; o cronômetro começa aqui
     terminaEm: r.terminaEm,
     encerraEm: r.encerraEm,
     agoraServidor: agora,
-    tempoRestanteMs: Math.max(0, fimEfetivo - agora),
+    // Durante o sorteio, o tempo restante é o tempo cheio da rodada.
+    tempoRestanteMs: Math.max(0, fimEfetivo - Math.max(agora, sala.fase === 'rodada' ? r.inicioEm : agora)),
     stopPor: r.stopPor, // {id, nome} ou null
     motivoFim: r.motivoFim,
     minimoStop: minimoStop(sala.config),
@@ -265,6 +380,7 @@ function visaoRodada(sala, jogadorId) {
     visao.respostasDeTodos = detalheRespostas(sala, jogadorId, pontuarRodada(sala));
     visao.totalVotantes = sala.jogadores.length;
     visao.votosParaAnular = Math.floor(sala.jogadores.length / 2) + 1;
+    visao.jaConferiram = quantosConferiram(sala);
   } else if (sala.fase === 'resultado' || sala.fase === 'fim-partida') {
     // Fotografia da apuração: não muda se alguém sair depois.
     visao.respostasDeTodos = r.detalheFinal;
@@ -288,13 +404,13 @@ function visaoSala(sala, jogadorId) {
     // No fim da partida: quem tem mais pontos (pode empatar).
     campeoes: sala.fase === 'fim-partida'
       ? placar.filter(p => p.lider).map(p => p.nome) : null,
+    // Ajuste do Ronaldo: ninguém vê quantas respostas os outros já
+    // preencheram — essa contagem nem sai do servidor durante a rodada.
     jogadores: sala.jogadores.map(j => ({
       id: j.id,
       nome: j.nome,
+      avatar: j.avatar || AVATAR_PADRAO,
       anfitriao: j.anfitriao,
-      // Durante a rodada, quantas categorias cada um já preencheu (sem revelar o conteúdo).
-      preenchidas: sala.rodada && (sala.fase === 'rodada' || sala.fase === 'encerrando')
-        ? contarPreenchidas(sala.rodada.respostas[j.id]) : null,
     })),
     total: sala.jogadores.length,
     maximo: MAX_JOGADORES,
@@ -356,12 +472,51 @@ function validarConfig(bruta, atual) {
 
 function guardarRespostas(sala, jogadorId, respostas) {
   if (!sala.rodada || (sala.fase !== 'rodada' && sala.fase !== 'encerrando')) return false;
+  if (Date.now() < sala.rodada.inicioEm) return false; // letra ainda sorteando
   const limpas = normalizarRespostas(respostas, sala.rodada.categorias.length);
   if (!limpas) return false;
   sala.rodada.respostas[jogadorId] = limpas;
   const jogador = sala.jogadores.find(j => j.id === jogadorId);
-  if (jogador) sala.rodada.nomes[jogadorId] = jogador.nome;
+  if (jogador) {
+    sala.rodada.nomes[jogadorId] = jogador.nome;
+    sala.rodada.avatares[jogadorId] = jogador.avatar || AVATAR_PADRAO;
+  }
   return true;
+}
+
+// Sorteia letra e categorias novas e abre a rodada com a configuração atual.
+// Usado ao começar da sala de espera e ao emendar a próxima rodada direto
+// do resultado (ajuste do Ronaldo: sem voltar à tela de configuração).
+function comecarRodada(sala) {
+  const config = sala.config;
+  sala.numeroRodada += 1;
+  const categorias = sortearCategorias(sala, config.qtdCategorias);
+  const agora = Date.now();
+  sala.rodada = {
+    numero: sala.numeroRodada,
+    numeroNaPartida: sala.rodadasConcluidas + 1,
+    letra: sortearLetra(sala),
+    categorias,
+    inicioEm: agora + MS_SORTEIO,
+    terminaEm: agora + MS_SORTEIO + config.tempoSegundos * 1000,
+    encerraEm: null,
+    encerradaEm: null,
+    stopPor: null,
+    motivoFim: null,
+    respostas: {},
+    nomes: {},
+    avatares: {},
+    votos: {}, // "jogadorId:indiceCategoria" -> [ids de quem votou anular]
+    oks: {},   // "jogadorId:indiceCategoria" -> [ids de quem deu OK]
+    detalheFinal: null,
+    totalVotantesFinal: null,
+  };
+  for (const j of sala.jogadores) {
+    sala.rodada.respostas[j.id] = categorias.map(() => '');
+    sala.rodada.nomes[j.id] = j.nome;
+    sala.rodada.avatares[j.id] = j.avatar || AVATAR_PADRAO;
+  }
+  sala.fase = 'rodada';
 }
 
 function zerarPartida(sala) {
@@ -371,12 +526,18 @@ function zerarPartida(sala) {
 }
 
 async function tratarApi(req, res, url) {
+  // GET /api/ranking -> ranking geral da família (acumulado entre partidas)
+  if (req.method === 'GET' && url.pathname === '/api/ranking') {
+    return responderJson(res, 200, { ranking: visaoRanking() });
+  }
+
   // POST /api/salas  {nome} -> cria sala
   if (req.method === 'POST' && url.pathname === '/api/salas') {
-    const { nome } = await lerCorpo(req);
+    const { nome, avatar } = await lerCorpo(req);
     if (!nomeValido(nome)) return responderJson(res, 400, { erro: 'Escreva seu nome para criar a sala.' });
     const codigo = gerarCodigo();
-    const jogador = { id: crypto.randomUUID(), nome: nome.trim(), anfitriao: true, ultimoSinal: Date.now() };
+    const jogador = { id: crypto.randomUUID(), nome: nome.trim(),
+      avatar: validarAvatar(avatar), anfitriao: true, ultimoSinal: Date.now() };
     const sala = {
       codigo, jogadores: [jogador], criadaEm: Date.now(),
       fase: 'espera', config: { ...CONFIG_PADRAO }, rodada: null,
@@ -387,7 +548,7 @@ async function tratarApi(req, res, url) {
     return responderJson(res, 201, { voce: { id: jogador.id }, sala: visaoSala(sala, jogador.id) });
   }
 
-  const m = url.pathname.match(/^\/api\/salas\/([A-Za-z0-9]{6})(\/entrar|\/sair|\/sinal|\/config|\/iniciar|\/respostas|\/stop|\/votar|\/fechar-conferencia|\/nova-rodada|\/zerar-placar|\/nova-partida)?$/);
+  const m = url.pathname.match(/^\/api\/salas\/([A-Za-z0-9]{6})(\/entrar|\/sair|\/sinal|\/config|\/iniciar|\/respostas|\/stop|\/votar|\/fechar-conferencia|\/nova-rodada|\/voltar-espera|\/zerar-placar|\/nova-partida|\/zerar-ranking)?$/);
   if (!m) return responderJson(res, 404, { erro: 'Caminho não encontrado.' });
   const codigo = m[1].toUpperCase();
   const acao = m[2] || '';
@@ -404,14 +565,15 @@ async function tratarApi(req, res, url) {
 
   // POST /api/salas/CODIGO/entrar {nome}
   if (acao === '/entrar') {
-    const { nome } = corpo;
+    const { nome, avatar } = corpo;
     if (!nomeValido(nome)) return responderJson(res, 400, { erro: 'Escreva seu nome para entrar na sala.' });
     if (!sala) return responderJson(res, 404, { erro: 'Não achei nenhuma sala com esse código. Confira as letras e tente de novo.' });
     atualizarFase(sala);
     if (sala.jogadores.length >= MAX_JOGADORES) return responderJson(res, 409, { erro: 'Essa sala já está cheia (8 jogadores).' });
     if (sala.jogadores.some(j => j.nome.toLowerCase() === nome.trim().toLowerCase()))
       return responderJson(res, 409, { erro: 'Já tem alguém com esse nome na sala. Use outro nome ou um apelido.' });
-    const jogador = { id: crypto.randomUUID(), nome: nome.trim(), anfitriao: false, ultimoSinal: Date.now() };
+    const jogador = { id: crypto.randomUUID(), nome: nome.trim(),
+      avatar: validarAvatar(avatar), anfitriao: false, ultimoSinal: Date.now() };
     sala.jogadores.push(jogador);
     // Quem entra no meio da rodada já entra jogando o tempo que falta.
     // Quem entra na conferência não jogou a rodada (não pontua nela), mas
@@ -419,6 +581,7 @@ async function tratarApi(req, res, url) {
     if (sala.rodada && (sala.fase === 'rodada' || sala.fase === 'encerrando')) {
       sala.rodada.respostas[jogador.id] = sala.rodada.categorias.map(() => '');
       sala.rodada.nomes[jogador.id] = jogador.nome;
+      sala.rodada.avatares[jogador.id] = jogador.avatar;
     }
     return responderJson(res, 200, { voce: { id: jogador.id }, sala: visaoSala(sala, jogador.id) });
   }
@@ -458,42 +621,26 @@ async function tratarApi(req, res, url) {
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
   }
 
-  // POST /iniciar {jogadorId, config?} -> só o anfitrião, só na espera
+  // POST /iniciar {jogadorId, config?} -> só o anfitrião, da sala de espera
+  // (configurando a partida) ou direto do resultado (próxima rodada com as
+  // mesmas configurações, sem reabrir a tela de configuração).
   if (acao === '/iniciar') {
     if (!jogador.anfitriao) return responderJson(res, 403, { erro: 'Só o anfitrião começa a rodada.' });
-    if (sala.fase !== 'espera') return responderJson(res, 409, { erro: 'Já tem uma rodada acontecendo.' });
-    const { config, erro } = validarConfig(corpo.config, sala.config);
-    if (erro) return responderJson(res, 400, { erro });
-    sala.config = config;
-    sala.numeroRodada += 1;
-    const categorias = sortearCategorias(sala, config.qtdCategorias);
-    const agora = Date.now();
-    sala.rodada = {
-      numero: sala.numeroRodada,
-      letra: sortearLetra(sala),
-      categorias,
-      inicioEm: agora,
-      terminaEm: agora + config.tempoSegundos * 1000,
-      encerraEm: null,
-      encerradaEm: null,
-      stopPor: null,
-      motivoFim: null,
-      respostas: {},
-      nomes: {},
-      votos: {}, // "jogadorId:indiceCategoria" -> [ids de quem votou anular]
-      detalheFinal: null,
-      totalVotantesFinal: null,
-    };
-    for (const j of sala.jogadores) {
-      sala.rodada.respostas[j.id] = categorias.map(() => '');
-      sala.rodada.nomes[j.id] = j.nome;
+    if (sala.fase !== 'espera' && sala.fase !== 'resultado')
+      return responderJson(res, 409, { erro: 'Já tem uma rodada acontecendo.' });
+    if (sala.fase === 'espera') {
+      const { config, erro } = validarConfig(corpo.config, sala.config);
+      if (erro) return responderJson(res, 400, { erro });
+      sala.config = config;
     }
-    sala.fase = 'rodada';
+    comecarRodada(sala);
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
   }
 
   // POST /respostas {jogadorId, respostas} -> guarda o que o jogador digitou
   if (acao === '/respostas') {
+    if (sala.rodada && sala.fase === 'rodada' && Date.now() < sala.rodada.inicioEm)
+      return responderJson(res, 409, { erro: 'A letra ainda está sendo sorteada. Já já libera.' });
     if (!guardarRespostas(sala, jogador.id, corpo.respostas))
       return responderJson(res, 409, { erro: 'A rodada já encerrou. Não dá mais para editar as respostas.' });
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
@@ -505,6 +652,8 @@ async function tratarApi(req, res, url) {
       return responderJson(res, 409, { erro: `${sala.rodada.stopPor.nome} já apertou STOP. A rodada está encerrando.` });
     if (sala.fase !== 'rodada')
       return responderJson(res, 409, { erro: 'Não tem rodada acontecendo para apertar STOP.' });
+    if (Date.now() < sala.rodada.inicioEm)
+      return responderJson(res, 409, { erro: 'A letra ainda está sendo sorteada. Já já libera.' });
     if (!sala.config.stopLigado)
       return responderJson(res, 409, { erro: 'O STOP está desligado nesta rodada. Vale o cronômetro.' });
     if (corpo.respostas !== undefined) guardarRespostas(sala, jogador.id, corpo.respostas);
@@ -520,13 +669,17 @@ async function tratarApi(req, res, url) {
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
   }
 
-  // POST /votar {jogadorId, alvoId, categoria} -> liga/desliga o voto de anulação.
-  // Qualquer jogador presente vota, inclusive o dono da resposta (voto igual
-  // aos outros) e quem entrou no meio da conferência.
+  // POST /votar {jogadorId, alvoId, categoria, voto} -> conferência item a
+  // item (ajuste do Ronaldo): voto 'ok' confirma que a resposta vale, voto
+  // 'anular' pede anulação (só anula com maioria; empate vale). Cada jogador
+  // tem UMA escolha por item: tocar de novo na mesma desfaz; tocar na outra
+  // troca. Qualquer presente vota, inclusive o dono e quem entrou no meio.
+  // Quando todos conferem todos os itens, a conferência fecha sozinha.
   if (acao === '/votar') {
     if (sala.fase !== 'conferencia')
       return responderJson(res, 409, { erro: 'A votação só acontece na conferência, depois que a rodada encerra.' });
     const { alvoId, categoria } = corpo;
+    const voto = corpo.voto === 'ok' ? 'ok' : 'anular';
     if (!sala.rodada.nomes[alvoId] || !Number.isInteger(categoria) ||
         categoria < 0 || categoria >= sala.rodada.categorias.length)
       return responderJson(res, 400, { erro: 'Não achei essa resposta para votar.' });
@@ -536,10 +689,15 @@ async function tratarApi(req, res, url) {
     if (estado.estado === 'letra-errada')
       return responderJson(res, 409, { erro: `Essa resposta não começa com ${sala.rodada.letra}, já vale zero sem votação.` });
     const chave = `${alvoId}:${categoria}`;
-    const votantes = sala.rodada.votos[chave] || [];
-    sala.rodada.votos[chave] = votantes.includes(jogador.id)
-      ? votantes.filter(id => id !== jogador.id)
-      : [...votantes, jogador.id];
+    const escolhida = voto === 'ok' ? sala.rodada.oks : sala.rodada.votos;
+    const outra = voto === 'ok' ? sala.rodada.votos : sala.rodada.oks;
+    const atuais = escolhida[chave] || [];
+    escolhida[chave] = atuais.includes(jogador.id)
+      ? atuais.filter(id => id !== jogador.id)
+      : [...atuais, jogador.id];
+    if (escolhida[chave].includes(jogador.id))
+      outra[chave] = (outra[chave] || []).filter(id => id !== jogador.id);
+    verificarFechamentoAutomatico(sala);
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
   }
 
@@ -549,35 +707,27 @@ async function tratarApi(req, res, url) {
     if (!jogador.anfitriao) return responderJson(res, 403, { erro: 'Só o anfitrião fecha a conferência e pontua.' });
     if (sala.fase !== 'conferencia')
       return responderJson(res, 409, { erro: 'Não tem conferência aberta para fechar.' });
-    const pontos = pontuarRodada(sala);
-    sala.rodada.detalheFinal = detalheRespostas(sala, jogador.id, pontos);
-    sala.rodada.totalVotantesFinal = sala.jogadores.length;
-    const pontosPorNome = {};
-    for (const [id, nome] of Object.entries(sala.rodada.nomes)) {
-      const total = pontos[id] ? pontos[id].total : 0;
-      pontosPorNome[nome] = total;
-      const chave = normalizarTexto(nome);
-      const entrada = sala.placar[chave] || { nome, pontos: 0 };
-      entrada.nome = nome;
-      entrada.pontos += total;
-      sala.placar[chave] = entrada;
-    }
-    sala.rodadasConcluidas += 1;
-    sala.historico.push({
-      numero: sala.rodadasConcluidas,
-      letra: sala.rodada.letra,
-      pontos: pontosPorNome,
-    });
-    const fimDaPartida = sala.config.rodadasPartida > 0 &&
-      sala.rodadasConcluidas >= sala.config.rodadasPartida;
-    sala.fase = fimDaPartida ? 'fim-partida' : 'resultado';
+    fecharConferencia(sala, jogador.id);
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
   }
 
-  // POST /nova-rodada {jogadorId} -> só o anfitrião, volta para a espera
-  // mantendo jogadores, configuração, placar e histórico.
+  // POST /nova-rodada {jogadorId} -> só o anfitrião. Ajuste do Ronaldo:
+  // do resultado, a próxima rodada já começa direto (letra e categorias
+  // novas, mesmas configurações), sem passar pela sala de espera. A tela
+  // de configuração só reaparece no fim da partida. Vale também no modo
+  // livre. Mantém jogadores, placar e histórico.
   if (acao === '/nova-rodada') {
     if (!jogador.anfitriao) return responderJson(res, 403, { erro: 'Só o anfitrião chama a próxima rodada.' });
+    if (sala.fase !== 'resultado') return responderJson(res, 409, { erro: 'A rodada ainda não terminou.' });
+    comecarRodada(sala);
+    return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
+  }
+
+  // POST /voltar-espera {jogadorId} -> saída discreta do anfitrião: do
+  // resultado, volta para a sala de espera (mudar configurações, zerar o
+  // placar ou encerrar a partida antes do fim), mantendo placar e histórico.
+  if (acao === '/voltar-espera') {
+    if (!jogador.anfitriao) return responderJson(res, 403, { erro: 'Só o anfitrião volta para a sala de espera.' });
     if (sala.fase !== 'resultado') return responderJson(res, 409, { erro: 'A rodada ainda não terminou.' });
     sala.fase = 'espera';
     sala.rodada = null;
@@ -593,6 +743,13 @@ async function tratarApi(req, res, url) {
     sala.fase = 'espera';
     sala.rodada = null;
     return responderJson(res, 200, { sala: visaoSala(sala, jogador.id) });
+  }
+
+  // POST /zerar-ranking {jogadorId} -> só o anfitrião zera o ranking geral.
+  if (acao === '/zerar-ranking') {
+    if (!jogador.anfitriao) return responderJson(res, 403, { erro: 'Só o anfitrião zera o ranking geral.' });
+    rankingGeral.clear();
+    return responderJson(res, 200, { ranking: visaoRanking() });
   }
 
   // POST /zerar-placar {jogadorId} -> só o anfitrião, na sala de espera.
