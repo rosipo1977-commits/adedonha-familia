@@ -164,4 +164,3 @@ const servidor = http.createServer(async (req, res) => {
 servidor.listen(PORTA, () => {
   console.log(`Adedonha da Família rodando em http://localhost:${PORTA}`);
 });
-[END EXTERNAL CONTENT]
