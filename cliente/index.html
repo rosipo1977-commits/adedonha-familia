@@ -98,6 +98,50 @@
     position: sticky; left: 0; background: #172236; color: #9db8dd; font-weight: 700; min-width: 120px;
   }
   .vazio { color: #5f7699; }
+  .btn-fechar { background: #2e9e5b; color: #fff; font-size: 1.15rem; padding: 17px; }
+  .btn-perigo { background: transparent; color: #e08a80; border: 1px solid #6e3a34; }
+  .conf-categoria { margin-bottom: 18px; }
+  .conf-categoria:last-child { margin-bottom: 0; }
+  .conf-titulo { font-weight: 700; color: #cfe0f5; margin-bottom: 8px; font-size: 1.05rem; }
+  .conf-resposta {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: #0d1524; border: 1px solid #2a3c5e; border-radius: 12px;
+    padding: 12px 14px; margin-top: 8px;
+  }
+  .conf-resposta.anulada { border-color: #c0392b; opacity: .75; }
+  .conf-resposta.zerada { opacity: .65; }
+  .conf-texto { line-height: 1.45; word-break: break-word; }
+  .conf-nome { color: #9db8dd; font-weight: 700; }
+  .conf-estado { font-size: .85rem; color: #a9bcd6; margin-top: 3px; line-height: 1.45; }
+  .conf-estado .ruim { color: #e08a80; font-weight: 700; }
+  .conf-estado .bom { color: #7fd6a4; font-weight: 700; }
+  .btn-voto {
+    width: auto; flex: none; margin: 0; padding: 12px 16px; font-size: .98rem;
+    background: #22334f; color: #cfe0f5; border: 1px solid #2a3c5e;
+  }
+  .btn-voto.votado { background: #c0392b; color: #fff; border-color: #c0392b; }
+  .selo-pontos {
+    display: inline-block; font-size: .8rem; font-weight: 800; border-radius: 999px;
+    padding: 2px 9px; margin-left: 6px; vertical-align: middle; white-space: nowrap;
+  }
+  .pontos-10 { background: #1e5c38; color: #a7e8c3; }
+  .pontos-5 { background: #6b5510; color: #f2d492; }
+  .pontos-0 { background: #3a3f4a; color: #b9c2d0; }
+  .placar-linha {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0d1524; border: 1px solid #2a3c5e; border-radius: 12px;
+    padding: 12px 14px; margin-top: 10px; font-size: 1.05rem;
+  }
+  .placar-linha.lider { border-color: #b8860b; background: #2a2110; }
+  .placar-pontos { font-weight: 800; font-size: 1.15rem; }
+  .historico-linha { color: #a9bcd6; line-height: 1.7; font-size: .98rem; }
+  .campeao {
+    text-align: center; background: #2a2110; border: 2px solid #b8860b;
+    border-radius: 16px; padding: 22px 16px; margin-bottom: 16px;
+  }
+  .campeao .trofeu { font-size: 3rem; line-height: 1; }
+  .campeao .nome-campeao { font-size: 1.9rem; font-weight: 800; color: #f2d492; margin-top: 8px; }
+  .campeao .detalhe-campeao { color: #a9bcd6; margin-top: 6px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -122,7 +166,7 @@
       <button class="btn-entrar" id="btn-entrar">Entrar</button>
     </div>
 
-    <p class="rodape">Etapa 2 · rodada</p>
+    <p class="rodape">Etapa 3 · pontos</p>
   </section>
 
   <!-- Sala de espera + configuração da rodada -->
@@ -177,6 +221,15 @@
             <option value="desligado">Desligado — só vale o cronômetro</option>
           </select>
         </div>
+        <div class="config-linha">
+          <label for="cfg-partida">Partida</label>
+          <select id="cfg-partida">
+            <option value="0" selected>Livre — sem fim, placar acumulado</option>
+            <option value="3">Partida de 3 rodadas</option>
+            <option value="5">Partida de 5 rodadas</option>
+            <option value="10">Partida de 10 rodadas</option>
+          </select>
+        </div>
         <button class="btn-entrar" id="btn-iniciar">Começar a rodada</button>
       </div>
       <div id="config-convidado" class="oculto">
@@ -186,7 +239,15 @@
       <div class="aviso" id="aviso-config"></div>
     </div>
 
-    <p class="rodape">Etapa 2 · rodada</p>
+    <div class="cartao oculto" id="cartao-placar-espera">
+      <label id="titulo-placar-espera">Placar</label>
+      <div id="placar-espera"></div>
+      <div id="historico-espera" style="margin-top:14px"></div>
+      <button class="btn-perigo oculto" id="btn-zerar-placar">Zerar placar</button>
+      <div class="aviso" id="aviso-placar"></div>
+    </div>
+
+    <p class="rodape">Etapa 3 · pontos</p>
   </section>
 
   <!-- Rodada -->
@@ -221,10 +282,37 @@
     <p class="regra-stop" id="regra-stop"></p>
     <div class="aviso" id="aviso-rodada"></div>
 
-    <p class="rodape">Etapa 2 · rodada</p>
+    <p class="rodape">Etapa 3 · pontos</p>
   </section>
 
-  <!-- Resultado da rodada (sem pontos ainda — Etapa 3) -->
+  <!-- Conferência: votação de anulação antes de pontuar -->
+  <section id="tela-conferencia" class="oculto">
+    <div class="topo-sala">
+      <div>
+        <p class="contagem" id="contagem-conferencia"></p>
+        <h2 id="titulo-conferencia">Conferência</h2>
+      </div>
+      <button class="btn-sair" id="btn-sair-conferencia">Sair</button>
+    </div>
+
+    <p class="subtitulo" id="resumo-conferencia" style="margin-top:14px"></p>
+
+    <div class="cartao">
+      <div id="lista-conferencia"></div>
+    </div>
+
+    <div class="cartao">
+      <div id="fechar-anfitriao" class="oculto">
+        <button class="btn-fechar" id="btn-fechar-conferencia" style="margin-top:0">Fechar conferência e pontuar</button>
+      </div>
+      <p class="aguardando oculto" id="fechar-convidado">Confira as respostas e vote nas que não valem. O anfitrião fecha a conferência quando todo mundo terminar de votar.</p>
+      <div class="aviso" id="aviso-conferencia"></div>
+    </div>
+
+    <p class="rodape">Etapa 3 · pontos</p>
+  </section>
+
+  <!-- Resultado da rodada, com pontos e placar -->
   <section id="tela-resultado" class="oculto">
     <div class="topo-sala">
       <div>
@@ -241,6 +329,12 @@
     </div>
 
     <div class="cartao">
+      <label id="titulo-placar-resultado">Placar geral</label>
+      <div id="placar-resultado"></div>
+      <div id="historico-resultado" style="margin-top:14px"></div>
+    </div>
+
+    <div class="cartao">
       <div id="nova-rodada-anfitriao" class="oculto">
         <button class="btn-entrar" id="btn-nova-rodada" style="margin-top:0">Nova rodada</button>
       </div>
@@ -248,7 +342,45 @@
       <div class="aviso" id="aviso-resultado"></div>
     </div>
 
-    <p class="rodape">Etapa 2 · rodada</p>
+    <p class="rodape">Etapa 3 · pontos</p>
+  </section>
+
+  <!-- Fim da partida -->
+  <section id="tela-fim" class="oculto">
+    <div class="topo-sala">
+      <div>
+        <p class="contagem" id="contagem-fim"></p>
+        <h2>Fim da partida</h2>
+      </div>
+      <button class="btn-sair" id="btn-sair-fim">Sair</button>
+    </div>
+
+    <div class="campeao" style="margin-top:16px">
+      <p class="trofeu">🏆</p>
+      <p class="nome-campeao" id="nome-campeao"></p>
+      <p class="detalhe-campeao" id="detalhe-campeao"></p>
+    </div>
+
+    <div class="cartao">
+      <label>Placar final</label>
+      <div id="placar-fim"></div>
+    </div>
+
+    <div class="cartao">
+      <label>Rodada a rodada</label>
+      <div id="historico-fim"></div>
+      <div class="tabela-rolagem" id="tabela-fim" style="margin-top:14px"></div>
+    </div>
+
+    <div class="cartao">
+      <div id="nova-partida-anfitriao" class="oculto">
+        <button class="btn-entrar" id="btn-nova-partida" style="margin-top:0">Nova partida</button>
+      </div>
+      <p class="aguardando oculto" id="nova-partida-convidado">Aguardando o anfitrião começar uma nova partida…</p>
+      <div class="aviso" id="aviso-fim"></div>
+    </div>
+
+    <p class="rodape">Etapa 3 · pontos</p>
   </section>
 </main>
 
@@ -264,6 +396,8 @@ let rodadaMontada = null;     // número da rodada cujos campos já estão na te
 let diferencaRelogio = 0;     // relógio do servidor menos o do celular
 let relogioCronometro = null;
 let temporizadorEnvio = null;
+let assinaturaTela = '';      // evita redesenhar conferência/resultado à toa (rolagem e toque)
+let votando = false;
 
 // Guardar sala + jogador para voltar ao reabrir a página (com proteção:
 // em alguns navegadores o armazenamento pode falhar e não pode travar o jogo).
@@ -324,7 +458,17 @@ function textoConfig(config) {
     : config.stopMinimo === 'todas'
       ? 'STOP ligado, só com todas as categorias preenchidas'
       : 'STOP ligado, com pelo menos metade das categorias preenchidas';
-  return `${config.qtdCategorias} categorias · ${config.tempoSegundos} segundos · ${stop}.`;
+  const partida = config.rodadasPartida > 0
+    ? `partida de ${config.rodadasPartida} rodadas`
+    : 'partida livre, sem fim';
+  return `${config.qtdCategorias} categorias · ${config.tempoSegundos} segundos · ${stop} · ${partida}.`;
+}
+
+function textoRodada(sala) {
+  const atual = sala.partida.rodadaAtual || sala.numeroRodada;
+  return sala.partida.rodadasTotal
+    ? `Rodada ${atual} de ${sala.partida.rodadasTotal}`
+    : `Rodada ${atual}`;
 }
 
 function desenharJogadores(sala, elemento) {
@@ -336,7 +480,7 @@ function desenharJogadores(sala, elemento) {
 }
 
 function mostrarTela(id) {
-  for (const tela of ['tela-inicial', 'tela-sala', 'tela-rodada', 'tela-resultado'])
+  for (const tela of ['tela-inicial', 'tela-sala', 'tela-rodada', 'tela-conferencia', 'tela-resultado', 'tela-fim'])
     $(tela).classList.toggle('oculto', tela !== id);
 }
 
@@ -359,16 +503,35 @@ function desenharSala(sala) {
       if (document.activeElement !== $('cfg-tempo')) $('cfg-tempo').value = String(sala.config.tempoSegundos);
       if (document.activeElement !== $('cfg-stop'))
         $('cfg-stop').value = !sala.config.stopLigado ? 'desligado' : sala.config.stopMinimo;
+      if (document.activeElement !== $('cfg-partida')) $('cfg-partida').value = String(sala.config.rodadasPartida);
     } else {
       $('resumo-config').textContent = textoConfig(sala.config);
     }
+    // Placar e histórico aparecem quando já houve rodada pontuada.
+    const temPlacar = sala.historico.length > 0;
+    $('cartao-placar-espera').classList.toggle('oculto', !temPlacar);
+    if (temPlacar) {
+      $('titulo-placar-espera').textContent = sala.partida.rodadasTotal
+        ? `Placar · rodada ${Math.min(sala.partida.concluidas + 1, sala.partida.rodadasTotal)} de ${sala.partida.rodadasTotal} a caminho`
+        : 'Placar acumulado';
+      $('placar-espera').innerHTML = placarHtml(sala);
+      $('historico-espera').innerHTML = historicoHtml(sala);
+      $('btn-zerar-placar').classList.toggle('oculto', !anfitriao);
+    }
+    assinaturaTela = '';
     mostrarTela('tela-sala');
   } else if (sala.fase === 'rodada' || sala.fase === 'encerrando') {
     desenharRodada(sala);
     mostrarTela('tela-rodada');
+  } else if (sala.fase === 'conferencia') {
+    desenharConferencia(sala);
+    mostrarTela('tela-conferencia');
   } else if (sala.fase === 'resultado') {
     desenharResultado(sala);
     mostrarTela('tela-resultado');
+  } else if (sala.fase === 'fim-partida') {
+    desenharFim(sala);
+    mostrarTela('tela-fim');
   }
 }
 
@@ -396,7 +559,7 @@ function montarCampos(sala) {
 function desenharRodada(sala) {
   const r = sala.rodada;
   $('contagem-rodada').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
-  $('titulo-rodada').textContent = `Rodada ${r.numero}`;
+  $('titulo-rodada').textContent = textoRodada(sala);
   $('letra-grande').textContent = r.letra;
   if (rodadaMontada !== r.numero) montarCampos(sala);
 
@@ -464,28 +627,156 @@ function atualizarCronometro() {
   barra.classList.toggle('urgente', urgente);
 }
 
+function placarHtml(sala) {
+  return sala.placar.map((p, i) => `
+    <div class="placar-linha${p.lider ? ' lider' : ''}">
+      <span>${i + 1}º · ${escapar(p.nome)}${p.jogadorId === meuId ? ' <span class="voce">(você)</span>' : ''}${p.lider ? ' 👑' : ''}${p.presente ? '' : ' <span class="voce">(saiu)</span>'}</span>
+      <span class="placar-pontos">${p.pontos} pts</span>
+    </div>`).join('');
+}
+
+function historicoHtml(sala) {
+  if (!sala.historico.length) return '';
+  const linhas = sala.historico.map(h => {
+    const pontos = Object.entries(h.pontos)
+      .sort((a, b) => b[1] - a[1])
+      .map(([nome, pts]) => `${escapar(nome)} ${pts}`).join(' · ');
+    return `<p class="historico-linha">Rodada ${h.numero} (letra ${escapar(h.letra)}): ${pontos}</p>`;
+  }).join('');
+  return `<label>Histórico</label>${linhas}`;
+}
+
+function tabelaHtml(sala) {
+  const r = sala.rodada;
+  const todos = r.respostasDeTodos || [];
+  const cabecalho = '<tr><th>Categoria</th>' + todos.map(p =>
+    `<th>${escapar(p.nome)}${p.jogadorId === meuId ? ' (você)' : ''}<br>${p.totalRodada} pts</th>`).join('') + '</tr>';
+  const linhas = r.categorias.map((categoria, i) => '<tr><td>' + escapar(categoria) + '</td>' +
+    todos.map(p => {
+      const resp = p.respostas[i] || { texto: '', pontos: 0, estado: 'branco' };
+      const texto = (resp.texto || '').trim();
+      const selo = `<span class="selo-pontos pontos-${resp.pontos}">${resp.pontos}</span>`;
+      if (!texto) return `<td class="vazio">—${selo}</td>`;
+      const risco = resp.estado === 'anulada' || resp.estado === 'letra-errada'
+        ? ' style="text-decoration:line-through"' : '';
+      return `<td><span${risco}>${escapar(texto)}</span>${selo}</td>`;
+    }).join('') + '</tr>').join('');
+  return `<table class="resultado">${cabecalho}${linhas}</table>`;
+}
+
+function desenharConferencia(sala) {
+  const r = sala.rodada;
+  rodadaMontada = null;
+  // Só redesenha quando algo muda de verdade: senão a rolagem pula a cada
+  // sinal de 1s e o toque no botão de votar pode se perder.
+  const assinatura = JSON.stringify([
+    sala.jogadores.map(j => j.id + (j.anfitriao ? '*' : '')),
+    r.respostasDeTodos, r.totalVotantes,
+  ]);
+  if (assinatura === assinaturaTela) return;
+  assinaturaTela = assinatura;
+
+  $('contagem-conferencia').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
+  $('titulo-conferencia').textContent = `${textoRodada(sala)} · letra ${r.letra}`;
+  const fim = r.motivoFim === 'stop' && r.stopPor
+    ? `${r.stopPor.nome} apertou STOP. `
+    : 'O tempo acabou. ';
+  $('resumo-conferencia').textContent = fim +
+    `Confira as respostas: toque em "Anular" nas que não valem. ` +
+    `Uma resposta só é anulada com ${r.votosParaAnular} de ${r.totalVotantes} votos (maioria); empate, ela vale. ` +
+    `Resposta única vale 10, repetida vale 5, anulada ou em branco vale 0.`;
+
+  const todos = r.respostasDeTodos || [];
+  $('lista-conferencia').innerHTML = r.categorias.map((categoria, i) => {
+    const linhas = todos.map(p => {
+      const resp = p.respostas[i];
+      const texto = (resp.texto || '').trim();
+      let estadoHtml;
+      let botao = '';
+      if (resp.estado === 'branco') {
+        estadoHtml = '<span class="ruim">Em branco — vale 0</span>';
+      } else if (resp.estado === 'letra-errada') {
+        estadoHtml = `<span class="ruim">Não começa com ${escapar(r.letra)} — vale 0</span>`;
+      } else {
+        estadoHtml = resp.estado === 'anulada'
+          ? `<span class="ruim">Anulada</span> · ${resp.votos} de ${r.totalVotantes} votos`
+          : `<span class="bom">Valendo ${resp.pontos} pts</span> · ${resp.votos} de ${r.totalVotantes} votos para anular`;
+        botao = `<button class="btn-voto${resp.euVotei ? ' votado' : ''}" data-alvo="${p.jogadorId}" data-categoria="${i}">${resp.euVotei ? 'Desfazer voto' : 'Anular'}</button>`;
+      }
+      const classe = resp.estado === 'anulada' ? ' anulada'
+        : (resp.estado === 'branco' || resp.estado === 'letra-errada') ? ' zerada' : '';
+      return `<div class="conf-resposta${classe}">
+        <div class="conf-texto">
+          <span class="conf-nome">${escapar(p.nome)}${p.jogadorId === meuId ? ' (você)' : ''}:</span>
+          ${texto ? escapar(texto) : '<span class="vazio">—</span>'}
+          <p class="conf-estado">${estadoHtml}</p>
+        </div>
+        ${botao}
+      </div>`;
+    }).join('');
+    return `<div class="conf-categoria"><p class="conf-titulo">${escapar(categoria)} com ${escapar(r.letra)}</p>${linhas}</div>`;
+  }).join('');
+
+  document.querySelectorAll('.btn-voto').forEach(btn => {
+    btn.addEventListener('click', () => votar(btn.dataset.alvo, Number(btn.dataset.categoria)));
+  });
+
+  const anfitriao = souAnfitriao(sala);
+  $('fechar-anfitriao').classList.toggle('oculto', !anfitriao);
+  $('fechar-convidado').classList.toggle('oculto', anfitriao);
+}
+
 function desenharResultado(sala) {
   const r = sala.rodada;
   rodadaMontada = null;
-  $('contagem-resultado').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
-  $('titulo-resultado').textContent = `Rodada ${r.numero} · letra ${r.letra}`;
-  $('resumo-resultado').textContent = r.motivoFim === 'stop' && r.stopPor
-    ? `${r.stopPor.nome} apertou STOP. Confira as respostas da turma — os pontos vêm na próxima etapa.`
-    : 'O tempo acabou. Confira as respostas da turma — os pontos vêm na próxima etapa.';
+  const assinatura = JSON.stringify(['resultado', r.numero, sala.jogadores.map(j => j.id), sala.placar]);
+  if (assinatura === assinaturaTela) return;
+  assinaturaTela = assinatura;
 
-  const todos = r.respostasDeTodos || [];
-  const cabecalho = '<tr><th>Categoria</th>' + todos.map(p =>
-    `<th>${escapar(p.nome)}${p.jogadorId === meuId ? ' (você)' : ''}</th>`).join('') + '</tr>';
-  const linhas = r.categorias.map((categoria, i) => '<tr><td>' + escapar(categoria) + '</td>' +
-    todos.map(p => {
-      const resposta = (p.respostas[i] || '').trim();
-      return resposta ? `<td>${escapar(resposta)}</td>` : '<td class="vazio">—</td>';
-    }).join('') + '</tr>').join('');
-  $('tabela-resultado').innerHTML = `<table class="resultado">${cabecalho}${linhas}</table>`;
+  $('contagem-resultado').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
+  $('titulo-resultado').textContent = `${textoRodada(sala)} · letra ${r.letra}`;
+  $('resumo-resultado').textContent = r.motivoFim === 'stop' && r.stopPor
+    ? `${r.stopPor.nome} apertou STOP. Pontos da rodada ao lado de cada resposta: única 10, repetida 5, anulada ou em branco 0.`
+    : 'O tempo acabou. Pontos da rodada ao lado de cada resposta: única 10, repetida 5, anulada ou em branco 0.';
+  $('tabela-resultado').innerHTML = tabelaHtml(sala);
+  $('titulo-placar-resultado').textContent = sala.partida.rodadasTotal
+    ? `Placar geral · ${sala.partida.concluidas} de ${sala.partida.rodadasTotal} rodadas`
+    : 'Placar geral';
+  $('placar-resultado').innerHTML = placarHtml(sala);
+  $('historico-resultado').innerHTML = historicoHtml(sala);
 
   const anfitriao = souAnfitriao(sala);
   $('nova-rodada-anfitriao').classList.toggle('oculto', !anfitriao);
   $('nova-rodada-convidado').classList.toggle('oculto', anfitriao);
+}
+
+function desenharFim(sala) {
+  rodadaMontada = null;
+  const assinatura = JSON.stringify(['fim', sala.jogadores.map(j => j.id), sala.placar, sala.campeoes]);
+  if (assinatura === assinaturaTela) return;
+  assinaturaTela = assinatura;
+
+  $('contagem-fim').textContent = `Sala ${sala.codigo} · ${sala.total} de ${sala.maximo} jogadores`;
+  const campeoes = sala.campeoes || [];
+  const maior = sala.placar.length ? sala.placar[0].pontos : 0;
+  $('nome-campeao').textContent = campeoes.length > 1
+    ? campeoes.join(' e ')
+    : (campeoes[0] || '—');
+  $('detalhe-campeao').textContent = campeoes.length > 1
+    ? `Empate no topo, com ${maior} pontos em ${sala.partida.rodadasTotal} rodadas!`
+    : `Campeão da partida, com ${maior} pontos em ${sala.partida.rodadasTotal} rodadas!`;
+  $('placar-fim').innerHTML = placarHtml(sala);
+  $('historico-fim').innerHTML = sala.historico.map(h => {
+    const pontos = Object.entries(h.pontos)
+      .sort((a, b) => b[1] - a[1])
+      .map(([nome, pts]) => `${escapar(nome)} ${pts}`).join(' · ');
+    return `<p class="historico-linha">Rodada ${h.numero} (letra ${escapar(h.letra)}): ${pontos}</p>`;
+  }).join('');
+  $('tabela-fim').innerHTML = tabelaHtml(sala);
+
+  const anfitriao = souAnfitriao(sala);
+  $('nova-partida-anfitriao').classList.toggle('oculto', !anfitriao);
+  $('nova-partida-convidado').classList.toggle('oculto', anfitriao);
 }
 
 // Envio das respostas: ao digitar (debounce curto) e também junto do sinal
@@ -540,6 +831,7 @@ function configEscolhida() {
     tempoSegundos: Number($('cfg-tempo').value),
     stopLigado: stop !== 'desligado',
     stopMinimo: stop === 'todas' ? 'todas' : 'metade',
+    rodadasPartida: Number($('cfg-partida').value),
   };
 }
 
@@ -630,6 +922,51 @@ async function novaRodada() {
   finally { $('btn-nova-rodada').disabled = false; }
 }
 
+async function votar(alvoId, categoria) {
+  if (votando) return;
+  votando = true;
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/votar`,
+      { jogadorId: meuId, alvoId, categoria });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-conferencia');
+  } catch (e) { mostrarAviso('aviso-conferencia', e.message); }
+  finally { votando = false; }
+}
+
+async function fecharConferencia() {
+  // Confirmação sempre: depois de fechar, os votos não mudam mais.
+  if (!confirm('Fechar a conferência e pontuar? Depois disso os votos não mudam.')) return;
+  $('btn-fechar-conferencia').disabled = true;
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/fechar-conferencia`, { jogadorId: meuId });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-conferencia');
+  } catch (e) { mostrarAviso('aviso-conferencia', e.message); }
+  finally { $('btn-fechar-conferencia').disabled = false; }
+}
+
+async function zerarPlacar() {
+  if (!confirm('Zerar o placar e o histórico? A contagem de rodadas da partida recomeça.')) return;
+  $('btn-zerar-placar').disabled = true;
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/zerar-placar`, { jogadorId: meuId });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-placar');
+  } catch (e) { mostrarAviso('aviso-placar', e.message); }
+  finally { $('btn-zerar-placar').disabled = false; }
+}
+
+async function novaPartida() {
+  $('btn-nova-partida').disabled = true;
+  try {
+    const dados = await chamarApi(`/api/salas/${codigoSala}/nova-partida`, { jogadorId: meuId });
+    desenharSala(dados.sala);
+    esconderAviso('aviso-fim');
+  } catch (e) { mostrarAviso('aviso-fim', e.message); }
+  finally { $('btn-nova-partida').disabled = false; }
+}
+
 // Ao reabrir a página, volta para a sala onde estava (inclusive no meio da rodada).
 async function tentarVoltar() {
   const sessao = lerSessao();
@@ -649,11 +986,16 @@ $('btn-criar').addEventListener('click', criarSala);
 $('btn-entrar').addEventListener('click', entrarSala);
 $('btn-sair').addEventListener('click', sairSala);
 $('btn-sair-rodada').addEventListener('click', sairSala);
+$('btn-sair-conferencia').addEventListener('click', sairSala);
 $('btn-sair-resultado').addEventListener('click', sairSala);
+$('btn-sair-fim').addEventListener('click', sairSala);
 $('btn-iniciar').addEventListener('click', iniciarRodada);
 $('btn-stop').addEventListener('click', apertarStop);
 $('btn-nova-rodada').addEventListener('click', novaRodada);
-for (const id of ['cfg-categorias', 'cfg-tempo', 'cfg-stop'])
+$('btn-fechar-conferencia').addEventListener('click', fecharConferencia);
+$('btn-zerar-placar').addEventListener('click', zerarPlacar);
+$('btn-nova-partida').addEventListener('click', novaPartida);
+for (const id of ['cfg-categorias', 'cfg-tempo', 'cfg-stop', 'cfg-partida'])
   $(id).addEventListener('change', enviarConfig);
 $('btn-copiar').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(codigoSala); $('btn-copiar').textContent = 'Código copiado!'; }
